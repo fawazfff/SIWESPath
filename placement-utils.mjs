@@ -29,6 +29,10 @@ export function normalizePlacementState(value) {
   return 'Location not stated';
 }
 
+export function getPlacementLocationState(record) {
+  return normalizePlacementState(record?.state || record?.address || '');
+}
+
 export function getPublicPlacementStatus(placement, now = new Date()) {
   if (String(placement?.listing_status ?? '').toLowerCase() !== 'open') return null;
 
