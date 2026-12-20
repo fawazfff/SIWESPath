@@ -34,9 +34,12 @@ SIWESPath is a student-first companion for Nigerian university and polytechnic s
 ## Placement data and trust
 
 - The placement finder combines opportunity listings with the ITF/employer directory.
+- The employer directory includes records across all 36 states and the FCT. Placement opportunities are only shown where the source data contains a location; the directory is not a promise of a live vacancy in every state.
 - Search and state filters cover Nigeria's 36 states and the FCT, with nationwide or remote options where the source supports them.
 - Listings without a usable application route, official website, valid email or phone contact are filtered out of discovery.
-- A **Verified** label describes the listing's source review. It does not mean an organisation is currently accepting students.
+- Only listings marked open and not past their published deadline appear in the current-opportunity section. Listings awaiting review and expired listings are excluded.
+- Availability and source review are shown separately. If availability has not been confirmed, students are told to contact the organisation before applying.
+- A **Source reviewed** label describes the listing's source review. It does not mean an organisation is currently accepting students.
 - A directory entry is not a confirmed vacancy. Contact the organisation or relevant ITF office to confirm availability, eligibility, deadlines and application steps.
 - State information is shown as provided by the source. Missing locations are not guessed.
 
