@@ -16,5 +16,7 @@ jobs:
           node-version: 22
       - name: Check browser application module
         run: node --check --input-type=module < app.js
-      - name: Check Gemini API function
+      - name: Check Vercel Gemini API function
         run: node --check --input-type=module < api/assist.js
+      - name: Check Netlify Gemini function
+        run: node --check --input-type=module < netlify/functions/assist.mjs
