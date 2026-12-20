@@ -1,6 +1,14 @@
 [build]
   publish = "."
   command = ""
+  functions = "netlify/functions"
+
+# Keep the existing browser API URL while routing AI requests to a Netlify Function.
+[[redirects]]
+  from = "/api/assist"
+  to = "/.netlify/functions/assist"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"
