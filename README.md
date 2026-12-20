@@ -4,7 +4,7 @@
 
 SIWESPath is a student-first companion for Nigerian university and polytechnic students. It brings placement discovery, employer research, eligibility guidance, application tracking, daily logbook records and report preparation into one workspace.
 
-**Live demo:** https://siwespath.netlify.app/  
+**Live demo:** https://siwespath.vercel.app/  
 **Source code:** https://github.com/fawazfff/SIWESPath
 
 ![SIWESPath student workflow](docs/siwespath-workflow.svg)
@@ -48,7 +48,7 @@ SIWESPath is a student-first companion for Nigerian university and polytechnic s
 - Static HTML, CSS and browser JavaScript
 - Supabase Auth and Postgres
 - Supabase Row Level Security for student-owned records
-- Netlify Functions for server-side Gemini requests
+- Vercel Serverless Function (`api/assist.js`) for server-side Gemini requests
 - Google Gemini (gemini-3.5-flash-lite) for logbook wording and report drafting
 
 ## AI safeguards
@@ -66,20 +66,20 @@ Student profiles, applications, logbook entries, summaries and report drafts are
 
 Do not enter passwords, NIN, bank details or another person's private information into AI prompts. External employer and application websites have their own privacy policies. Read them before sharing personal documents.
 
-See the in-app [Privacy page](https://siwespath.netlify.app/privacy) and [Terms page](https://siwespath.netlify.app/terms).
+See the in-app [Privacy page](https://siwespath.vercel.app/privacy) and [Terms page](https://siwespath.vercel.app/terms).
 
 ## Running and deploying
 
 This project is a static site served from the repository root. The Netlify configuration is in netlify.toml.
 
 - **Build command:** none
-- **Publish directory:** repository root (.)
-- **Functions directory:** netlify/functions
-- **AI environment variable:** GEMINI_API_KEY must be configured in the Netlify site's environment variables for server-side AI features.
+- **Output directory:** repository root (`.`)
+- **API route:** `/api/assist` is served by `api/assist.js`
+- **AI environment variable:** `GEMINI_API_KEY` must be configured in Vercel's Production environment for server-side AI features.
 
 The Gemini key must remain server-side. Never place it in browser code or commit it to Git.
 
-The public demo is hosted at **https://siwespath.netlify.app/**. The GitHub repository is the source of truth for the code. A successful GitHub Actions validation checks JavaScript syntax; it does not, by itself, confirm that Netlify has published a new production deployment.
+The public demo is hosted at **https://siwespath.vercel.app/**. Git pushes to `main` trigger Vercel deployments. Check the deployment's commit SHA and READY status before treating a change as live. Netlify configuration files are retained for reference but are not used in production.
 
 ## Google sign-in configuration
 
@@ -88,8 +88,8 @@ Google sign-in uses Supabase OAuth. To enable it:
 1. Configure a Google OAuth Web application in Google Cloud Console.
 2. Add https://ujeyybdabqudzgvjbpiv.supabase.co/auth/v1/callback as an authorised redirect URI in Google Cloud.
 3. Enable Google under Supabase Dashboard → Authentication → Sign In / Providers and add the OAuth Client ID and Client Secret.
-4. In Supabase Authentication → URL Configuration, set the Site URL to https://siwespath.netlify.app and allow https://siwespath.netlify.app/auth/callback as a redirect URL.
-5. Test sign-in from the live Netlify site.
+4. In Supabase Authentication → URL Configuration, set the Site URL to `https://siwespath.vercel.app` and add `https://siwespath.vercel.app/auth/callback` to the allowed redirect URLs.
+5. Test sign-in from `https://siwespath.vercel.app`.
 
 Keep the Google Client Secret in the Google and Supabase dashboards. Do not commit it or paste it into the frontend.
 
@@ -101,8 +101,8 @@ The Supabase project is shared with another application. Avoid destructive schem
 
 ## Project links
 
-- [Live SIWESPath demo](https://siwespath.netlify.app/)
+- [Live SIWESPath demo](https://siwespath.vercel.app/)
 - [GitHub repository](https://github.com/fawazfff/SIWESPath)
-- [Placement finder](https://siwespath.netlify.app/placements)
-- [Employer directory](https://siwespath.netlify.app/employers)
-- [Eligibility guide](https://siwespath.netlify.app/eligibility)
+- [Placement finder](https://siwespath.vercel.app/placements)
+- [Employer directory](https://siwespath.vercel.app/employers)
+- [Eligibility guide](https://siwespath.vercel.app/eligibility)
