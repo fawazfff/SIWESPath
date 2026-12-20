@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   getPublicPlacementStatus,
   normalizePlacementState,
-  NIGERIAN_STATES
+  NIGERIAN_STATES,
+  getPlacementLocationState
 } from '../placement-utils.mjs';
 
 test('recognises Nigerian states anywhere in a source location', () => {
@@ -77,4 +78,11 @@ test('shows open listings with availability clearly separated from verification'
     getPublicPlacementStatus({ listing_status: 'open', availability_status: 'open', verified: false }),
     null
   );
+});
+
+test('uses an address when an employer record has no separate state field', () => {
+  assert.equal(getPlacementLocationState({ state: null, address: 'Ikeja, Lagos State' }), 'Lagos');
+  assert.equal(getPlacementLocationState({ state: '', address: 'Kano Municipal, Kano' }), 'Kano');
+  assert.equal(getPlacementLocationState({ state: null, address: 'Remote, Nigeria' }), 'Nationwide / Remote');
+  assert.equal(getPlacementLocationState({ state: null, address: 'Location withheld' }), 'Location not stated');
 });
