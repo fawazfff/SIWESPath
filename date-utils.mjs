@@ -1,6 +1,6 @@
 function parseDateKey(value) {
   const key = String(value ?? '').slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) {
     throw new TypeError('Expected a date in YYYY-MM-DD format.');
   }
 
