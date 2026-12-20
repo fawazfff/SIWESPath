@@ -86,3 +86,14 @@ test('uses an address when an employer record has no separate state field', () =
   assert.equal(getPlacementLocationState({ state: null, address: 'Remote, Nigeria' }), 'Nationwide / Remote');
   assert.equal(getPlacementLocationState({ state: null, address: 'Location withheld' }), 'Location not stated');
 });
+
+
+test('extracts numeric, range and written SIWES duration requirements', async () => {
+  const { getMinimumDurationMonths } = await import('../placement-utils.mjs');
+  assert.equal(getMinimumDurationMonths('Minimum duration: 6 months'), 6);
+  assert.equal(getMinimumDurationMonths('At least 3 months of training'), 3);
+  assert.equal(getMinimumDurationMonths('3 to 6 months'), 3);
+  assert.equal(getMinimumDurationMonths('six-month industrial attachment'), 6);
+  assert.equal(getMinimumDurationMonths('four months'), 4);
+  assert.equal(getMinimumDurationMonths('duration not specified'), null);
+});

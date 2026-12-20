@@ -53,3 +53,15 @@ export function getPublicPlacementStatus(placement, now = new Date()) {
   }
   return null;
 }
+
+
+export function getMinimumDurationMonths(value) {
+  const text = String(value ?? '').toLowerCase();
+  const range = text.match(/(\d+)\s*(?:to|–|-)\s*(\d+)\s*months?/i);
+  if (range) return Number(range[1]);
+  const numeric = text.match(/(\d+)\s*months?/i);
+  if (numeric) return Number(numeric[1]);
+  const word = text.match(/\b(six|three|four)\s*[- ]?months?\b/i);
+  if (!word) return null;
+  return ({ three: 3, four: 4, six: 6 })[word[1].toLowerCase()];
+}
