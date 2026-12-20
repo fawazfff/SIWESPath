@@ -1,36 +1,48 @@
 # SIWESPath
 
-A student-first SIWES companion for Nigerian university and polytechnic students. The product journey connects placement discovery, eligibility guidance, application preparation, daily logbook records and final report preparation.
+A student-first SIWES companion for Nigerian university and polytechnic students. It connects placement discovery, eligibility comparison, application tracking, daily logbook records and report preparation.
 
-## Design reference
+## Student routes
 
-The public landing experience is adapted from the supplied Eduvera Framer export. It retains the warm cream, coral and burgundy palette, editorial serif typography, image-led sections, marquee, reveal animations and responsive navigation while replacing education-template content with SIWES-specific journeys.
+- `/` Landing page
+- `/placements` Search and filter placement records. Each listing shows its source and verification state.
+- `/eligibility` Save a student profile and compare it with available listing information. This is guidance, not an employer decision.
+- `/applications` Save placements, add applications, track status and prepare an editable application message.
+- `/logbook` Save dated entries, use browser speech recognition where supported, and create weekly summaries from saved entries.
+- `/reports` Edit and save a report draft based on the student's actual logbook records; print to PDF or download text.
+- `/profile` Edit student and placement details.
+- `/sign-in`, `/sign-up` Email authentication.
 
-## Routes
+## Stack
 
-- `/` Home
-- `/about` About SIWESPath
-- `/placements` Placement finder
-- `/eligibility` Eligibility intelligence
-- `/applications` Application workspace
-- `/logbook` Digital logbook
-- `/reports` Final report
-- `/how-it-works` Product journey
-- `/resources` Student resources
-- `/contact` Contact
-- `/sign-in` and `/sign-up` Account entry points
+- Static HTML, CSS and browser JavaScript
+- Supabase Auth and Postgres with row-level security
+- Vercel Node function for server-side Gemini requests
+- Gemini API key is server-side only
 
-## Current implementation
+## Environment variables
 
-This first website pass is a static, responsive frontend with client-side navigation, route-specific page content, scroll reveal motion, responsive menu, and interactive previews. Authentication, database persistence, live placement ingestion and Gemini-powered logbook/report generation are intentionally not represented as connected yet. The forms clearly disclose that these integrations are pending.
+Set the following in Vercel Project Settings → Environment Variables:
+
+- `GEMINI_API_KEY`: required for logbook wording assistance.
+
+The Supabase project URL and publishable key are currently configured in the browser client. The publishable key is intended for client use; database access must remain protected by RLS.
+
+After adding `GEMINI_API_KEY`, redeploy production. The key must never be placed in browser JavaScript or committed to Git.
+
+## Important product safeguards
+
+- Placement listings are not automatically considered open. A record must be explicitly marked open and have a source/checked date before it can be treated as current.
+- Eligibility comparisons only use stated listing information and never guarantee acceptance.
+- Application messages are drafts and are never sent automatically.
+- Logbook wording assistance must not invent work, tools, skills or results.
+- Weekly summaries and report drafts are based on saved student records. Students must review them and follow their institution's report format.
+- Browser voice recognition depends on browser support and microphone permission.
+
+## Database
+
+SIWESPath uses the connected Supabase project's existing `profiles`, `entries`, `weekly_summaries`, `reports` and `placements` tables plus a user-owned `applications` table. RLS is enabled and user-owned rows are scoped to `auth.uid()`.
 
 ## Deployment
 
-The project is configured for Vercel. `vercel.json` rewrites clean routes to the static app entry point. The connected Vercel project deploys when changes are pushed to the `main` branch.
-
-## Next integration steps
-
-1. Connect Supabase Auth and add isolated SIWESPath data structures without changing existing project tables or records.
-2. Add server-side Gemini integration for truthful logbook structuring and report drafting.
-3. Add sourced placement records with verification labels and last-checked dates.
-4. Add application tracking and persistent student profile/logbook views.
+The GitHub `main` branch deploys to Vercel. The Vercel rewrite excludes `/api/*` so the serverless Gemini endpoint remains reachable.
