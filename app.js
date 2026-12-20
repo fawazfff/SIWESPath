@@ -113,6 +113,19 @@ function legacyPage(path){
  render(shell('SIWESPath','Page unavailable','This page could not be loaded. Please try again.',`<a class="btn coral" href="${path}" data-link>Try again ↗</a>`));
 }
 const guestFeatureStyles=document.createElement('style');guestFeatureStyles.textContent=".guest-feature{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;padding:30px 0 20px}.guest-feature h2{font-family:var(--serif);font-size:clamp(28px,4vw,42px);font-weight:500;line-height:1.12;max-width:540px}.guest-feature p{max-width:560px;line-height:1.7;color:var(--muted)}.guest-feature ul{padding-left:19px;line-height:2;color:var(--ink)}.guest-feature-art{background:#eef2ff;border:1px solid #d9e1ff;padding:28px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:190px;color:#263b83}.guest-feature-art span{font-size:11px;letter-spacing:.12em;text-transform:uppercase}.guest-feature-art b{background:white;padding:12px 15px;font-size:13px;font-weight:650}.guest-feature-art i{font-style:normal;color:#315cf4}.logbook-preview{display:block;background:#f6f7fb;color:#20243a}.logbook-preview span{display:block;color:#315cf4;margin-bottom:26px}.logbook-preview b{display:block;font:500 25px var(--serif);line-height:1.2}.logbook-preview p{font-size:13px}.logbook-preview small{color:#6d7386}@media(max-width:700px){.guest-feature{grid-template-columns:1fr}.guest-feature-art{min-height:145px;flex-wrap:wrap}}";document.head.appendChild(guestFeatureStyles);
+
+async function employerDirectory(){
+ render(shell('Employer directory','More organisations to explore.','Employer details published through the ITF SIWES employer-request directory. These are employer leads, not confirmation of an active vacancy. Contact the organisation to confirm availability.',`<div class="listing-tools"><input id="employer-search" placeholder="Search organisation, course or location" aria-label="Search employers"><select id="employer-area" aria-label="Filter by area office"><option value="">All area offices</option></select></div><div id="employer-results"><p>Loading employer records…</p></div><p class="form-note">Source: <a class="text-link" href="https://siwes.itf.gov.ng/Identity/LandingPage/viewEmployerRequest" target="_blank" rel="noopener noreferrer">ITF employer requests ↗</a>. Contact details are reproduced from the public directory and may need confirmation.</p>`));
+ const {data,error}=await supabase.from('itf_employer_directory').select('id,organisation,address,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_record_no').order('organisation');
+ const host=document.querySelector('#employer-results');
+ if(error){host.innerHTML=msg('Could not load the employer directory. '+error.message,true);return;}
+ const areas=[...new Set((data||[]).map(x=>x.area_office).filter(Boolean))].sort();
+ document.querySelector('#employer-area').innerHTML='<option value="">All area offices</option>'+areas.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+ const paint=()=>{const q=document.querySelector('#employer-search').value.toLowerCase();const area=document.querySelector('#employer-area').value;const rows=(data||[]).filter(x=>(!area||x.area_office===area)&&(!q||[x.organisation,x.address,x.business_line,x.courses,x.area_office].join(' ').toLowerCase().includes(q)));
+ host.innerHTML=rows.length?'<div class="placement-list">'+rows.map(x=>'<article class="placement-row"><div class="placement-meta"><span>'+esc(x.business_line||'Organisation')+'</span><span class="listing-status">ITF employer lead</span></div><h2>'+esc(x.organisation)+'</h2><p>'+esc(x.address||'Address not listed')+'</p><div class="placement-details"><span>'+esc(x.area_office||'Area office not stated')+'</span><span>Students requested: '+esc(x.students_requested||'Not stated')+'</span></div>'+(x.courses?'<p class="placement-criteria"><b>Courses:</b> '+esc(x.courses)+'</p>':'')+'<div class="placement-actions">'+(x.contact_email&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(x.contact_email)?'<a class="text-link" href="mailto:'+esc(x.contact_email)+'?subject='+encodeURIComponent('SIWES placement enquiry')+'">Email organisation ↗</a>':'')+(x.contact_phone&&/^[+0-9()\\-\\s]{7,24}$/.test(x.contact_phone)?'<a class="text-link" href="tel:'+esc(x.contact_phone.replace(/[^+0-9]/g,''))+'">Call organisation ↗</a>':'')+'</div></article>').join('')+'</div>':'<div class="empty-state"><b>No matching employers.</b><p>Try another search or area office.</p></div>';};
+ document.querySelector('#employer-search').addEventListener('input',paint);document.querySelector('#employer-area').addEventListener('change',paint);paint();
+}
+
 const routes={
  '/':async()=>{const u=await userNow();if(u)await dashboardPage();else legacyPage('/');},
  '/about':()=>legacyPage('/about'),
@@ -122,7 +135,7 @@ const routes={
  '/terms':termsPage,
  '/privacy':privacyPage,
  '/auth/callback':finishGoogleSignIn,
- '/placements':placements,
+ '/placements':placements,\n '/employers':employerDirectory,
  '/applications':applicationsPage,
  '/logbook':logbookPage,
  '/eligibility':eligibilityPage,
@@ -152,7 +165,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',e=>{if(e.target.id==='account-form')handleAuth(e);});
 window.addEventListener('popstate',()=>runRoute(location.pathname));
 function syncNavigation(session){
- const links=session?[['/placements','Placements'],['/eligibility','Eligibility'],['/applications','Applications'],['/logbook','Digital logbook'],['/reports','Final report']]:[['/about','About'],['/placements','Placements'],['/applications','Applications'],['/logbook','Digital logbook']];
+ const links=session?[['/placements','Placements'],['/employers','Employers'],['/eligibility','Eligibility'],['/applications','Applications'],['/logbook','Digital logbook'],['/reports','Final report']]:[['/about','About'],['/placements','Placements'],['/employers','Employers'],['/applications','Applications'],['/logbook','Digital logbook']];
  document.querySelector('.nav-links').innerHTML=links.map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
  document.querySelector('.mobile-nav').innerHTML=(session?links.concat([['/profile','My account']]):links.concat([['/how-it-works','How it works'],['/sign-in','Sign in'],['/sign-up','Create account']])).map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
  let account=document.querySelector('#account-nav');
