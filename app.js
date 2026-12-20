@@ -11,8 +11,15 @@ const msg = (s, bad=false) => `<p class="app-message ${bad?'error':''}" role="st
 const field = (label,name,type='text',required=true,placeholder='') => `<label class="app-field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} placeholder="${placeholder}"></label>`;
 const select = (label,name,opts,required=true) => `<label class="app-field"><span>${label}</span><select name="${name}" ${required?'required':''}><option value="">Choose one</option>${opts.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>`;
 const btn = (s) => `<button class="btn coral" type="submit">${s} <span class="arrow">↗</span></button>`;
-function setPage(path,html){history.pushState({},'',path);render(html);window.scrollTo({top:0,behavior:'instant'});}
-function render(html){app.innerHTML=html;document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===location.pathname));}
+function setPage(path,html){history.pushState({},'',path);if(html)render(html);window.scrollTo({top:0,behavior:'instant'});}
+function render(html){
+ app.innerHTML=html;
+ const path=location.pathname.replace(/\\/$/,'')||'/';
+ document.querySelectorAll('.nav-links a,.mobile-nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));
+ const menu=document.querySelector('.mobile-nav');if(menu)menu.classList.remove('open');
+ const toggle=document.querySelector('.menu-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}
+ window.SIWESPathLegacyAfterRender?.();
+}
 async function placements(){
  const today=new Date().toISOString().slice(0,10);
  render(shell('Placement finder','Find a place to learn.','Browse opportunities with their source and status visible. Always confirm the current intake with the organisation.',`<div class="listing-tools"><input id="placement-search" placeholder="Search company, field or role" aria-label="Search placements"><select id="placement-state" aria-label="Filter by state"><option value="">All states</option><option>Abuja</option><option>Lagos</option><option>Kaduna</option><option>Kano</option><option>Rivers</option><option>Bayelsa</option></select><select id="placement-status" aria-label="Filter by status"><option value="">All statuses</option><option value="open">Open</option><option value="needs_review">Needs confirmation</option><option value="expired">Expired</option></select></div><div id="placement-results"><p>Loading opportunities…</p></div><div class="placement-contribute"><button id="show-placement-form" class="text-link" type="button">Know a SIWES opening? Suggest a listing ↗</button><div id="placement-form-host"></div></div>`));
@@ -43,10 +50,58 @@ async function reportPage(){const u=await userNow();if(!u){render(shell('Final r
 async function profilePage(){const u=await userNow();if(!u){render(shell('My profile','Your SIWES details in one place.','Sign in to view and edit your profile.',`<a class="btn coral" href="/sign-in" data-link>Sign in ↗</a>`));return;}const {data:p}=await supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle();render(shell('My profile',esc(p?.full_name||u.email),'Update the information used across your SIWES workspace.',`<form id="profile-form" class="workbench app-form">${field('Full name','full_name')}${field('Institution','institution')}${field('Department','department')}${field('Organisation','organisation', 'text',false)}${field('Supervisor name','supervisor_name','text',false)}${field('SIWES start date','start_date','date',false)}${btn('Save profile')}<div id="profile-feedback"></div><button id="signout" class="text-link" type="button">Sign out</button></form>`));const f=document.querySelector('#profile-form');for(const [k,v] of Object.entries(p||{})){if(f.elements[k])f.elements[k].value=v??'';}f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f);const values=Object.fromEntries(['full_name','institution','department','organisation','supervisor_name','start_date'].map(k=>[k,fd.get(k)||null]));const {error}=await supabase.from('profiles').upsert({user_id:u.id,...values});document.querySelector('#profile-feedback').innerHTML=error?msg(error.message,true):msg('Profile saved.');};document.querySelector('#signout').onclick=async()=>{await supabase.auth.signOut();setPage('/','');location.reload();};}
 async function termsPage(){render(shell('Terms of use','Use SIWESPath as a student support tool.','Read these points before relying on a listing or generated document.',`<article class="workbench app-form"><h2>Placement listings</h2><p>Listings are provided for discovery and may come from employers, public programme pages or third-party sources. A source marked official means the source is an organisation-controlled page; it does not guarantee that a vacancy is still available. Confirm every intake, eligibility rule, fee, deadline and application channel directly with the organisation.</p><h2>Eligibility comparisons</h2><p>Eligibility results are indicative comparisons based on your saved profile and the information available in each listing. They are not decisions by an employer or your institution.</p><h2>AI-generated content</h2><p>Gemini suggestions and report drafts are aids for editing, not verified records. Review every sentence. SIWESPath must not invent activities, tools, skills, outcomes, supervisor comments or organisation facts. You are responsible for ensuring your logbook and report accurately describe work you actually completed and comply with your institution's requirements.</p><h2>Applications</h2><p>SIWESPath can prepare a draft message but does not submit applications or contact employers on your behalf. You decide what to send and which personal documents to share.</p><h2>Acceptable use</h2><p>Do not upload passwords, financial credentials, government identity numbers, another person's personal information or confidential employer information to AI features. Do not submit false listings or misrepresent your experience.</p><h2>Availability and changes</h2><p>SIWESPath is provided as a student support service. We may update, correct or remove listings and features. No placement, interview, employment or academic result is guaranteed.</p><p><b>Last updated: 20 December 2026</b></p></article>`));}
 async function privacyPage(){render(shell('Privacy','Your records belong to your account.','A clear explanation of what SIWESPath stores and what happens when you use its AI features.',`<article class="workbench app-form"><h2>Information you provide</h2><p>SIWESPath stores account and profile details, placement applications, daily logbook entries, weekly summaries and report drafts in Supabase. These records are associated with your signed-in account.</p><h2>Google sign-in</h2><p>If you choose Google sign-in, Supabase receives the identity information Google shares for authentication, such as your email address and basic profile name. SIWESPath does not request access to Gmail, Drive or your contacts.</p><h2>Gemini AI assistance</h2><p>When you ask Gemini to improve a logbook entry, the note you submit and the requested transformation are sent to Google's Gemini API. When you ask Gemini to draft a report, the profile details, saved entries and weekly summaries selected for that draft are sent. AI requests are not made automatically. Do not include passwords, NIN, bank details or another person's private information in your notes.</p><h2>AI request records</h2><p>SIWESPath records the account ID, AI action type and request time to enforce a limit of 10 AI requests per hour. The request log does not store the prompt or generated report.</p><h2>Placement listings and external websites</h2><p>Placement pages link to third-party employers and job boards. When you open those websites, their own privacy policies apply. Some application forms may request sensitive identity information. Read their privacy policies and confirm the placement before submitting NIN, identity documents or next-of-kin details. SIWESPath does not need your NIN to assess a listing.</p><h2>Your choices</h2><p>You can edit your profile, remove saved applications, delete logbook entries and delete your saved report draft through the app. For account deletion or other data requests, contact the SIWESPath maintainers through the project repository.</p><p>Do not submit confidential employer data or another person's personal information to the AI assistant.</p><p><b>Last updated: 20 December 2026</b></p></article>`));}
-const routes={'/terms':termsPage,'/privacy':privacyPage,'/auth/callback':finishGoogleSignIn,'/placements':placements,'/applications':applicationsPage,'/logbook':logbookPage,'/eligibility':eligibilityPage,'/reports':reportPage,'/profile':profilePage,'/sign-in':()=>render(authPage('signin')),'/sign-up':()=>render(authPage('signup'))};
-document.addEventListener('click',async e=>{if(e.target.closest('#google-signin')){e.preventDefault();startGoogleSignIn();return;}const a=e.target.closest('a[data-link]');if(!a)return;const path=new URL(a.href).pathname;if(!routes[path])return;e.preventDefault();e.stopImmediatePropagation();setPage(path,'');await routes[path]();},true);
+function legacyPage(path){
+ const view=window.SIWESPathLegacyViews?.[path];
+ if(typeof view==='function'){render(view());return;}
+ render(shell('SIWESPath','Page unavailable','This page could not be loaded. Please try again.',`<a class="btn coral" href="${path}" data-link>Try again ↗</a>`));
+}
+const routes={
+ '/':()=>legacyPage('/'),
+ '/about':()=>legacyPage('/about'),
+ '/how-it-works':()=>legacyPage('/how-it-works'),
+ '/resources':()=>legacyPage('/resources'),
+ '/contact':()=>legacyPage('/contact'),
+ '/terms':termsPage,
+ '/privacy':privacyPage,
+ '/auth/callback':finishGoogleSignIn,
+ '/placements':placements,
+ '/applications':applicationsPage,
+ '/logbook':logbookPage,
+ '/eligibility':eligibilityPage,
+ '/reports':reportPage,
+ '/profile':profilePage,
+ '/sign-in':()=>render(authPage('signin')),
+ '/sign-up':()=>render(authPage('signup'))
+};
+async function runRoute(path){
+ const normalized=(path||'/').replace(/\\/$/,'')||'/';
+ const fn=routes[normalized]||routes['/'];
+ try{await fn();}
+ catch(error){
+  console.error('SIWESPath route failed:',normalized,error);
+  render(shell('Something went wrong','This page did not load.','Your saved records have not been changed. Check your connection and try again.',`<button class="btn coral" id="retry-page" type="button">Try again ↗</button>`));
+  const retry=document.querySelector('#retry-page');if(retry)retry.onclick=()=>runRoute(normalized);
+ }
+}
+document.addEventListener('click',async e=>{
+ if(e.target.closest('#google-signin')){e.preventDefault();e.stopImmediatePropagation();startGoogleSignIn();return;}
+ const a=e.target.closest('a[data-link]');if(!a)return;
+ const path=new URL(a.href,location.origin).pathname.replace(/\\/$/,'')||'/';
+ if(!routes[path])return;
+ e.preventDefault();e.stopImmediatePropagation();
+ history.pushState({},'',path);await runRoute(path);window.scrollTo({top:0,behavior:'instant'});
+},true);
 document.addEventListener('submit',e=>{if(e.target.id==='account-form')handleAuth(e);});
-window.addEventListener('popstate',()=>{const fn=routes[location.pathname];if(fn)fn();});
-supabase.auth.onAuthStateChange((_event,session)=>{const actions=document.querySelector('.nav-actions');if(actions){let a=document.querySelector('#account-nav');if(!a){a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.dataset.link='';actions.prepend(a);}a.href=session?'/profile':'/sign-in';a.textContent=session?'My account':'Sign in';}});
-const actions=document.querySelector('.nav-actions');if(actions&&!document.querySelector('#account-nav')){const a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.href='/sign-in';a.textContent='Sign in';a.dataset.link='';actions.prepend(a);}
-if(routes[location.pathname])routes[location.pathname]();
+window.addEventListener('popstate',()=>runRoute(location.pathname));
+supabase.auth.onAuthStateChange((_event,session)=>{
+ const actions=document.querySelector('.nav-actions');if(actions){
+  let a=document.querySelector('#account-nav');
+  if(!a){a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.dataset.link='';actions.prepend(a);}
+  a.href=session?'/profile':'/sign-in';a.textContent=session?'My account':'Sign in';
+ }
+});
+const actions=document.querySelector('.nav-actions');
+if(actions&&!document.querySelector('#account-nav')){
+ const a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.href='/sign-in';a.textContent='Sign in';a.dataset.link='';actions.prepend(a);
+}
+runRoute(location.pathname);
