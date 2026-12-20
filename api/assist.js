@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   if (!rawInput || rawInput.length > 5000) return res.status(400).json({ error: 'Enter a note between 1 and 5,000 characters.' });
   const prompt = `You help Nigerian SIWES students turn their own notes into clear logbook language. Do not add tasks, tools, skills, results, dates, or facts not present in the note. If the note is too vague to formalise truthfully, return a short clarification_question and leave formal_entry empty. Return JSON only with keys formal_entry, clarification_question, tools, skills. tools and skills must contain only items explicitly named in the note, otherwise empty arrays. Use clear professional English without exaggeration.\nStudent note:\n${rawInput}`;
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
