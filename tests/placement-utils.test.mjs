@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPublicPlacementStatus, normalizePlacementState } from '../placement-utils.mjs';
+import { getPublicPlacementStatus, normalizePlacementState, NIGERIAN_STATES } from '../placement-utils.mjs';
 
 test('recognises Nigerian states anywhere in a source location', () => {
   const cases = [
@@ -25,10 +25,10 @@ test('recognises Nigerian states anywhere in a source location', () => {
   }
 });
 
-test('does not mistake Nigeria for Niger', () => {
+test('recognises every state and the FCT option', () => {\n  for (const state of NIGERIAN_STATES.filter((name) => name !== 'Nationwide / Remote')) {\n    const expected = state === 'FCT (Abuja)' ? state : state;\n    const source = state === 'FCT (Abuja)' ? 'Abuja, FCT' : 'Main office, ' + state + ' State';\n    assert.equal(normalizePlacementState(source), expected, source);\n  }\n});\n\ntest('does not mistake Nigeria for Niger', () => {
   assert.equal(normalizePlacementState('Nigeria'), 'Nationwide / Remote');
   assert.equal(normalizePlacementState('Lagos, Nigeria'), 'Lagos');
-  assert.equal(normalizePlacementState('Minna, Niger State'), 'Niger');
+  assert.equal(normalizePlacementState('Minna, Niger State'), 'Niger');\n  assert.equal(normalizePlacementState('Riverside, unknown area'), 'Location not stated');
 });
 
 test('keeps unknown and remote locations distinct', () => {
