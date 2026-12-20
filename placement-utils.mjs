@@ -15,10 +15,12 @@ export function normalizePlacementState(value) {
   const raw = String(value ?? '').toLowerCase().trim();
   if (!raw) return 'Location not stated';
 
-  if (/\b(remote|nationwide)\b/.test(raw) || raw === 'nigeria') {
+  if (/\b(remote|nationwide)\b/.test(raw) || /^nigeria$/.test(raw)) {
     return 'Nationwide / Remote';
   }
-  if (/\b(fct|abuja)\b/.test(raw)) return 'FCT (Abuja)';
+  if (/\b(fct|federal capital territory|abuja)\b/.test(raw)) {
+    return 'FCT (Abuja)';
+  }
 
   for (const state of stateNames) {
     const escaped = state.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -27,9 +29,14 @@ export function normalizePlacementState(value) {
   return 'Location not stated';
 }
 
-export function getPublicPlacementStatus(placement) {
+export function getPublicPlacementStatus(placement, now = new Date()) {
   if (String(placement?.listing_status ?? '').toLowerCase() !== 'open') return null;
-  if (placement?.deadline) {\n    const deadlineEnd = new Date(String(placement.deadline).slice(0, 10) + 'T23:59:59');\n    if (!Number.isNaN(deadlineEnd.getTime()) && deadlineEnd < new Date()) return null;\n  }
+
+  if (placement?.deadline) {
+    const deadline = String(placement.deadline).slice(0, 10);
+    const deadlineEnd = new Date(deadline + 'T23:59:59');
+    if (!Number.isNaN(deadlineEnd.getTime()) && deadlineEnd < now) return null;
+  }
 
   const availability = String(placement?.availability_status ?? '').toLowerCase();
   if (availability === 'closed') return null;
