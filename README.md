@@ -18,7 +18,7 @@ A student-first SIWES companion for Nigerian university and polytechnic students
 - Static HTML, CSS and browser JavaScript
 - Supabase Auth and Postgres with row-level security
 - Vercel Node function for server-side Gemini requests
-- Gemini API key is server-side only
+- Gemini 3.5 Flash-Lite is used for logbook wording assistance; the Gemini API key is server-side only
 
 ## Environment variables
 
