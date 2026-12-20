@@ -51,6 +51,6 @@ const routes={'/placements':placements,'/applications':applicationsPage,'/logboo
 document.addEventListener('click',async e=>{const a=e.target.closest('a[data-link]');if(!a)return;const path=new URL(a.href).pathname;if(!routes[path])return;e.preventDefault();setPage(path,'');await routes[path]();},true);
 document.addEventListener('submit',e=>{if(e.target.id==='account-form')handleAuth(e);});
 window.addEventListener('popstate',()=>{const fn=routes[location.pathname];if(fn)fn();});
-supabase.auth.onAuthStateChange((_event,session)=>{const actions=document.querySelector('.nav-actions');if(actions&&!document.querySelector('#account-nav')){const a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.href=session?'/profile':'/sign-in';a.textContent=session?'My account':'Sign in';a.dataset.link='';actions.prepend(a);}});
+supabase.auth.onAuthStateChange((_event,session)=>{const actions=document.querySelector('.nav-actions');if(actions){let a=document.querySelector('#account-nav');if(!a){a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.dataset.link='';actions.prepend(a);}a.href=session?'/profile':'/sign-in';a.textContent=session?'My account':'Sign in';}});
 const actions=document.querySelector('.nav-actions');if(actions&&!document.querySelector('#account-nav')){const a=document.createElement('a');a.id='account-nav';a.className='nav-login';a.href='/sign-in';a.textContent='Sign in';a.dataset.link='';actions.prepend(a);}
 if(routes[location.pathname])routes[location.pathname]();
