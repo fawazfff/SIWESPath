@@ -1,73 +1,105 @@
 # SIWESPath
 
-A student-first SIWES companion for Nigerian university and polytechnic students. It brings placement discovery, eligibility comparison, application tracking, daily logbook records and report preparation into one workflow.
+**Find a SIWES placement. Stay organised. Finish your training with confidence.**
 
-## Student routes
+SIWESPath is a student-first companion for Nigerian university and polytechnic students. It brings placement discovery, employer research, eligibility guidance, application tracking, daily logbook records and report preparation into one workspace.
 
-- `/` Landing page
-- `/placements` Search SIWES opportunities and browse the ITF/employer directory together, with state filters, source details and available contact links.
-- `/employers` Browse the full employer directory by state, including ITF registered employers and published SIWES programme references.
-- `/eligibility` Save course, level, CGPA, grading scale, required duration and preferred state. Compare against stated listing requirements. This is guidance, not an employer decision.
-- `/applications` Save placements, add applications, track status and prepare an editable application message.
-- `/logbook` Save dated entries, use browser speech recognition where supported, ask Gemini to improve wording and create weekly summaries from saved entries.
-- `/reports` Draft a report with Gemini using records fetched server-side under the signed-in student's Supabase session; edit, save, delete, print to PDF or download text.
-- `/profile` Edit student and placement details.
-- `/sign-in`, `/sign-up` Email/password authentication and Google sign-in.
-- `/privacy`, `/terms` Data handling, AI use and service terms.
+**Live demo:** https://siwespath.netlify.app/  
+**Source code:** https://github.com/fawazfff/SIWESPath
 
-## Stack
+![SIWESPath student workflow](docs/siwespath-workflow.svg)
+
+## What students can do
+
+| Area | What it does |
+| --- | --- |
+| Placement finder | Search SIWES opportunities and employer records, filter by state, review source details and use available application or contact links. |
+| Employer directory | Explore ITF and employer records by state, including published programme references and ITF area-office information. |
+| Eligibility guide | Compare a student's course, level, CGPA, grading scale, required duration and preferred state with requirements stated in a listing. |
+| Applications | Save opportunities, record application progress and prepare an editable application message. |
+| Logbook | Save dated training entries, use speech recognition where supported, improve wording with Gemini and prepare weekly summaries. |
+| SIWES reports | Draft a report from the student's saved profile and training records, then edit, save, print or download it. |
+| Student profile | Keep academic, contact and placement details together. |
+| Account | Register or sign in with email and password, or use Google sign-in when the Supabase OAuth provider is enabled. |
+
+## How it works
+
+1. **Create an account.** Register with email and password or continue with Google.
+2. **Complete your profile.** Add your institution, department, course, level, CGPA and SIWES details.
+3. **Find opportunities.** Search by organisation, role, field or Nigerian state. Check the source and available contact options.
+4. **Check the details.** Eligibility comparisons are guidance based on the information published in a listing. Confirm current vacancies and requirements with the organisation.
+5. **Track your training.** Save applications and keep dated logbook entries as your SIWES progresses.
+6. **Prepare your report.** Use your saved records as the source for an editable report draft. Review it against your institution's format before submission.
+
+## Placement data and trust
+
+- The placement finder combines opportunity listings with the ITF/employer directory.
+- Search and state filters cover Nigeria's 36 states and the FCT, with nationwide or remote options where the source supports them.
+- Listings without a usable application route, official website, valid email or phone contact are filtered out of discovery.
+- A **Verified** label describes the listing's source review. It does not mean an organisation is currently accepting students.
+- A directory entry is not a confirmed vacancy. Contact the organisation or relevant ITF office to confirm availability, eligibility, deadlines and application steps.
+- State information is shown as provided by the source. Missing locations are not guessed.
+
+## Technology
 
 - Static HTML, CSS and browser JavaScript
-- Supabase Auth and Postgres with row-level security
-- Netlify Function for server-side Gemini requests
-- Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) for logbook wording and report drafting
-
-## Netlify environment
-
-Set in Site configuration → Environment variables:
-
-- `GEMINI_API_KEY`: Gemini Developer API key. Production scope is required. Keep it server-side. Never add it to browser code or Git.
-
-After changing environment variables, trigger a new production deploy.
-
-## Enable Google sign-in
-
-Google sign-in is implemented in the app, but it cannot work until the OAuth provider is enabled with credentials from the project owner's Google Cloud account.
-
-1. In Google Cloud Console, create or select a project and configure the OAuth consent screen.
-2. Create an OAuth Client ID with application type **Web application**.
-3. Add `https://ujeyybdabqudzgvjbpiv.supabase.co/auth/v1/callback` as an **Authorised redirect URI** in Google Cloud. This is the Supabase callback, not the SIWESPath route.
-4. Copy the Google Client ID and Client Secret.
-5. In Supabase Dashboard → Authentication → Sign In / Providers → Google, enable Google and paste the Client ID and Client Secret.
-6. In Supabase Dashboard → Authentication → URL Configuration, set Site URL to `https://siwespath.vercel.app` and add `https://siwespath.vercel.app/auth/callback` to Redirect URLs.
-7. Save. Test Google sign-in on the production site. The app uses the Supabase OAuth callback and then returns to `/auth/callback`.
-
-Do not commit the Google Client Secret. Do not paste it into the frontend or into a chat. Add credentials only in the Google and Supabase dashboards.
+- Supabase Auth and Postgres
+- Supabase Row Level Security for student-owned records
+- Netlify Functions for server-side Gemini requests
+- Google Gemini (gemini-3.5-flash-lite) for logbook wording and report drafting
 
 ## AI safeguards
 
-- The API verifies the Supabase access token before processing a request.
-- Report source data is loaded by the server using the student's own authenticated Supabase session and RLS. The browser cannot choose another student's source records.
-- AI request logs record only the user's ID, action type and timestamp, not prompts or generated text.
+- The AI endpoint verifies the student's Supabase access token before processing a request.
+- Report source data is fetched server-side using the signed-in student's session and database access policies.
 - A limit of 10 AI requests per student per hour is enforced.
-- Logbook assistance must not invent work, tools, skills, dates or results. It can ask a clarification question.
-- Report drafts are generated only from saved profile, logbook and weekly summary records. Missing facts must be left as clearly marked placeholders.
-- Students must review AI output and follow their institution's required SIWES report format.
-- AI requests are sent to Google's Gemini API only after the student explicitly presses the AI action.
+- Logbook assistance must not invent tasks, tools, skills, dates, results or other facts.
+- Report drafts are based on saved profile, logbook and weekly-summary records. Missing facts should remain clearly marked for the student to complete.
+- AI features run only after the student requests assistance. Students must review generated content and follow their institution's SIWES requirements.
 
-## Placement and privacy safeguards
+## Privacy and student control
 
-- A source marked official means the source is an organisation-controlled page. It does not prove that a placement is currently accepting students.
-- Current availability is shown separately and must be confirmed directly with the organisation.
-- Student-submitted listings are unverified until reviewed.
-- Eligibility comparisons are not an employer decision and never guarantee acceptance.
-- Third-party application websites have their own privacy policies. Students should review them before sharing NIN, identity documents, home address or next-of-kin information.
-- Application messages are drafts and are never sent automatically.
+Student profiles, applications, logbook entries, summaries and report drafts are stored in Supabase and scoped to the signed-in account. Google sign-in is used for authentication only. SIWESPath does not request access to Gmail, Google Drive or contacts.
+
+Do not enter passwords, NIN, bank details or another person's private information into AI prompts. External employer and application websites have their own privacy policies. Read them before sharing personal documents.
+
+See the in-app [Privacy page](https://siwespath.netlify.app/privacy) and [Terms page](https://siwespath.netlify.app/terms).
+
+## Running and deploying
+
+This project is a static site served from the repository root. The Netlify configuration is in netlify.toml.
+
+- **Build command:** none
+- **Publish directory:** repository root (.)
+- **Functions directory:** netlify/functions
+- **AI environment variable:** GEMINI_API_KEY must be configured in the Netlify site's environment variables for server-side AI features.
+
+The Gemini key must remain server-side. Never place it in browser code or commit it to Git.
+
+The public demo is hosted at **https://siwespath.netlify.app/**. The GitHub repository is the source of truth for the code. A successful GitHub Actions validation checks JavaScript syntax; it does not, by itself, confirm that Netlify has published a new production deployment.
+
+## Google sign-in configuration
+
+Google sign-in uses Supabase OAuth. To enable it:
+
+1. Configure a Google OAuth Web application in Google Cloud Console.
+2. Add https://ujeyybdabqudzgvjbpiv.supabase.co/auth/v1/callback as an authorised redirect URI in Google Cloud.
+3. Enable Google under Supabase Dashboard → Authentication → Sign In / Providers and add the OAuth Client ID and Client Secret.
+4. In Supabase Authentication → URL Configuration, set the Site URL to https://siwespath.netlify.app and allow https://siwespath.netlify.app/auth/callback as a redirect URL.
+5. Test sign-in from the live Netlify site.
+
+Keep the Google Client Secret in the Google and Supabase dashboards. Do not commit it or paste it into the frontend.
 
 ## Database
 
-SIWESPath uses the connected Supabase project with `profiles`, `entries`, `weekly_summaries`, `reports`, `placements`, `applications` and `ai_request_log`. RLS is enabled on user-owned tables and records are scoped to `auth.uid()`. The connected Supabase project is also used by another app, so avoid destructive schema changes or broad permission changes.
+SIWESPath uses the connected Supabase project for authentication and application data. The app uses student profiles, placements, employer directory records, applications, logbook entries, weekly summaries, reports and AI request logs. User-owned records are protected by row-level security.
 
-## Deployment
+The Supabase project is shared with another application. Avoid destructive schema changes or broad permission changes.
 
-GitHub `main` deploys to Vercel. The Vercel rewrite excludes `/api/*` so the server-side Gemini endpoint remains reachable.
+## Project links
+
+- [Live SIWESPath demo](https://siwespath.netlify.app/)
+- [GitHub repository](https://github.com/fawazfff/SIWESPath)
+- [Placement finder](https://siwespath.netlify.app/placements)
+- [Employer directory](https://siwespath.netlify.app/employers)
+- [Eligibility guide](https://siwespath.netlify.app/eligibility)
