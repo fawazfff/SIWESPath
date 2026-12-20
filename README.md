@@ -5,7 +5,8 @@ A student-first SIWES companion for Nigerian university and polytechnic students
 ## Student routes
 
 - `/` Landing page
-- `/placements` Search and filter SIWES placements, inspect requirements, sources, availability labels and privacy notices.
+- `/placements` Search SIWES opportunities and browse the ITF/employer directory together, with state filters, source details and available contact links.
+- `/employers` Browse the full employer directory by state, including ITF registered employers and published SIWES programme references.
 - `/eligibility` Save course, level, CGPA, grading scale, required duration and preferred state. Compare against stated listing requirements. This is guidance, not an employer decision.
 - `/applications` Save placements, add applications, track status and prepare an editable application message.
 - `/logbook` Save dated entries, use browser speech recognition where supported, ask Gemini to improve wording and create weekly summaries from saved entries.
@@ -18,16 +19,16 @@ A student-first SIWES companion for Nigerian university and polytechnic students
 
 - Static HTML, CSS and browser JavaScript
 - Supabase Auth and Postgres with row-level security
-- Vercel Node function for server-side Gemini requests
+- Netlify Function for server-side Gemini requests
 - Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) for logbook wording and report drafting
 
-## Vercel environment
+## Netlify environment
 
-Set in Project Settings → Environment Variables:
+Set in Site configuration → Environment variables:
 
 - `GEMINI_API_KEY`: Gemini Developer API key. Production scope is required. Keep it server-side. Never add it to browser code or Git.
 
-After changing environment variables, redeploy production.
+After changing environment variables, trigger a new production deploy.
 
 ## Enable Google sign-in
 
