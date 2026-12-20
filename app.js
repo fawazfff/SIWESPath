@@ -23,7 +23,7 @@ const btn = (s) => `<button class="btn coral" type="submit">${s} <span class="ar
 function setPage(path,html){history.pushState({},'',path);if(html)render(html);window.scrollTo({top:0,behavior:'instant'});}
 function render(html){
  app.innerHTML=html;
- const path=location.pathname.replace(/\\/$/,'')||'/';
+ const path=location.pathname.replace(/\/$/,'')||'/';
  document.querySelectorAll('.nav-links a,.mobile-nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));
  const menu=document.querySelector('.mobile-nav');if(menu)menu.classList.remove('open');
  const toggle=document.querySelector('.menu-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}
@@ -83,7 +83,7 @@ const routes={
  '/sign-up':()=>render(authPage('signup'))
 };
 async function runRoute(path){
- const normalized=(path||'/').replace(/\\/$/,'')||'/';
+ const normalized=(path||'/').replace(/\/$/,'')||'/';
  const fn=routes[normalized]||routes['/'];
  try{await fn();}
  catch(error){
@@ -95,7 +95,7 @@ async function runRoute(path){
 document.addEventListener('click',async e=>{
  if(e.target.closest('#google-signin')){e.preventDefault();e.stopImmediatePropagation();startGoogleSignIn();return;}
  const a=e.target.closest('a[data-link]');if(!a)return;
- const path=new URL(a.href,location.origin).pathname.replace(/\\/$/,'')||'/';
+ const path=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';
  if(!routes[path])return;
  e.preventDefault();e.stopImmediatePropagation();
  history.pushState({},'',path);await runRoute(path);window.scrollTo({top:0,behavior:'instant'});
