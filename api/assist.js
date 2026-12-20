@@ -14,7 +14,7 @@ async function verifyUser(auth) {
 async function enforceUsageLimit(auth, userId, action) {
   const headers = { Authorization: auth, apikey: SUPABASE_KEY };
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const query = SUPABASE_URL + '/rest/v1/ai_request_log?select=id&created_at=gte.' + encodeURIComponent(since);
+  const query = SUPABASE_URL + '/rest/v1/ai_request_log?select=id&user_id=eq.' + encodeURIComponent(userId) + '&created_at=gte.' + encodeURIComponent(since);
   const check = await fetch(query, { headers: { ...headers, Prefer: 'count=exact', Range: '0-10' } });
   if (!check.ok) throw new Error('USAGE_CHECK_FAILED');
   const range = check.headers.get('content-range') || '';
