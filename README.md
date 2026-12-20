@@ -70,7 +70,7 @@ See the in-app [Privacy page](https://siwespath.vercel.app/privacy) and [Terms p
 
 ## Running and deploying
 
-This project is a static site served from the repository root. The Netlify configuration is in netlify.toml.
+This project is a static site served from the repository root, with Vercel handling the `/api/assist` serverless function. The `vercel.json` file routes application pages to `index.html` while preserving `/api/*` endpoints.
 
 - **Build command:** none
 - **Output directory:** repository root (`.`)
