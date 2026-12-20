@@ -70,7 +70,8 @@ async function logbookPage(){const u=await userNow();if(!u){render(shell('Digita
 async function eligibilityPage(){
  const u=await userNow();if(!u){history.pushState({},'','/sign-in');await runRoute('/sign-in');return;}
  const [{data:p},{data:jobs,error:jobError}]=await Promise.all([supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle(),supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').order('created_at',{ascending:false})]);
- let profile=p||{};\n const publicJobs=(jobs||[]).filter(j=>getPublicPlacementStatus(j));
+ let profile=p||{};
+ const publicJobs=(jobs||[]).filter(j=>getPublicPlacementStatus(j));
  const states=NIGERIAN_STATES.filter(x=>x!=='Nationwide / Remote');
  const courses=['Accounting','Agriculture','Biochemistry','Biology','Business Administration','Chemical Engineering','Chemistry','Civil Engineering','Computer Engineering','Computer Science','Cybersecurity','Data Science','Economics','Electrical/Electronic Engineering','Geology','Information Technology','Information Systems','Mass Communication','Mathematics','Mechanical Engineering','Mechatronics Engineering','Microbiology','Physics','Software Engineering','Statistics','Other / not listed'];
  const options=(list,current)=>list.concat(current&&!list.includes(current)?[current]:[]).map(x=>'<option value="'+esc(x)+'" '+(current===x?'selected':'')+'>'+esc(x)+'</option>').join('');
