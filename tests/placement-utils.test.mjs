@@ -40,6 +40,7 @@ test('keeps unknown and remote locations distinct', () => {
 test('only publishes open listings with an explicit availability state', () => {
   assert.equal(getPublicPlacementStatus({ listing_status: 'needs_review', availability_status: 'check_availability' }), null);
   assert.equal(getPublicPlacementStatus({ listing_status: 'expired', availability_status: 'closed' }), null);
+  assert.equal(getPublicPlacementStatus({ listing_status: 'open', availability_status: 'open', verified: true, deadline: '2000-01-01' }), null);
   assert.equal(getPublicPlacementStatus({ listing_status: 'open', availability_status: 'closed' }), null);
   assert.deepEqual(
     getPublicPlacementStatus({ listing_status: 'open', availability_status: 'check_availability', verified: false }),
