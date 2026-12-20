@@ -69,11 +69,16 @@ export default async function handler(req, res) {
     if (!rawInput || rawInput.length > 5000) return res.status(400).json({ error: 'Enter a note between 1 and 5,000 characters.' });
     prompt = 'You help Nigerian SIWES students turn their own notes into clear logbook language. Do not add tasks, tools, skills, results, dates or facts not present in the note. If vague, return a short clarification_question and leave formal_entry empty. Return JSON only with keys formal_entry, clarification_question, tools, skills. Tools and skills must contain only items explicitly named in the note, otherwise empty arrays. Use clear professional English without exaggeration.\nStudent note:\n' + rawInput;
   } else {
-    const data = req.body?.reportData;
-    if (!data || typeof data !== 'object') return res.status(400).json({ error: 'Report source data is missing.' });
-    const profile = data.profile || {};
-    const entries = Array.isArray(data.entries) ? data.entries.slice(0, 80) : [];
-    const summaries = Array.isArray(data.summaries) ? data.summaries.slice(0, 30) : [];
+    const headers = { Authorization: auth, apikey: SUPABASE_KEY };
+    const base = SUPABASE_URL + '/rest/v1/';
+    const [profileRes, entriesRes, summariesRes] = await Promise.all([
+      fetch(base + 'profiles?select=full_name,institution,department,organisation,supervisor_name,start_date&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', { headers }),
+      fetch(base + 'entries?select=entry_date,raw_input,formal_entry,tools,skills&user_id=eq.' + encodeURIComponent(user.id) + '&order=entry_date.asc&limit=80', { headers }),
+      fetch(base + 'weekly_summaries?select=week_start,summary&user_id=eq.' + encodeURIComponent(user.id) + '&order=week_start.asc&limit=30', { headers })
+    ]);
+    if (!profileRes.ok || !entriesRes.ok || !summariesRes.ok) throw new Error('Could not securely load your saved SIWES records. Check your session and try again.');
+    const [profiles, entries, summaries] = await Promise.all([profileRes.json(), entriesRes.json(), summariesRes.json()]);
+    const profile = profiles[0] || {};
     if (!entries.length) return res.status(400).json({ error: 'Add real logbook entries before generating a report.' });
     const source = JSON.stringify({ profile, entries, summaries });
     if (source.length > 30000) return res.status(413).json({ error: 'Your report source is too large. Generate it from fewer entries or create weekly summaries first.' });
