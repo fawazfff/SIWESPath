@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     const headers = { Authorization: auth, apikey: SUPABASE_KEY };
     const base = SUPABASE_URL + '/rest/v1/';
     const [profileRes, entriesRes, summariesRes] = await Promise.all([
-      fetch(base + 'profiles?select=full_name,institution,department,organisation,supervisor_name,start_date&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', { headers }),
+      fetch(base + 'profiles?select=full_name,institution,department,course_of_study,level,organisation,supervisor_name,start_date&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', { headers }),
       fetch(base + 'entries?select=entry_date,raw_input,formal_entry,tools,skills&user_id=eq.' + encodeURIComponent(user.id) + '&order=entry_date.asc&limit=80', { headers }),
       fetch(base + 'weekly_summaries?select=week_start,summary&user_id=eq.' + encodeURIComponent(user.id) + '&order=week_start.asc&limit=30', { headers })
     ]);
