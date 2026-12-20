@@ -29,6 +29,7 @@ export function normalizePlacementState(value) {
 
 export function getPublicPlacementStatus(placement) {
   if (String(placement?.listing_status ?? '').toLowerCase() !== 'open') return null;
+  if (placement?.deadline && String(placement.deadline).slice(0, 10) < new Date().toISOString().slice(0, 10)) return null;
 
   const availability = String(placement?.availability_status ?? '').toLowerCase();
   if (availability === 'closed') return null;
