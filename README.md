@@ -106,3 +106,9 @@ The Supabase project is shared with another application. Avoid destructive schem
 - [Placement finder](https://siwespath.vercel.app/placements)
 - [Employer directory](https://siwespath.vercel.app/employers)
 - [Eligibility guide](https://siwespath.vercel.app/eligibility)
+
+## Performance engineering notes
+
+The project includes a practical guide based on 20 web engineering articles, platform guides and case studies. It covers Core Web Vitals, mobile loading, image and font delivery, JavaScript cost, cursor pagination, caching, accessibility, measurement and the performance decisions applied to SIWESPath.
+
+Read [docs/performance-engineering-notes.md](docs/performance-engineering-notes.md).
