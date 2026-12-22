@@ -4,7 +4,7 @@ const MODEL = 'gemini-3.5-flash-lite';
 const AUTH_TIMEOUT_MS = 8000;
 const DATABASE_TIMEOUT_MS = 8000;
 const GEMINI_TIMEOUT_MS = 30000;
-const MAX_REQUEST_BYTES = 16000;
+const MAX_REQUEST_BYTES = 32000;
 
 async function verifyUser(auth) {
   if (!auth.startsWith('Bearer ')) return null;
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
 
   const contentLength = Number(req.headers['content-length'] || 0);
   if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
-    return res.status(413).json({ error: 'Request is too large. Keep your note under 5,000 characters.' });
+    return res.status(413).json({ error: 'Request is too large. Try a shorter note.' });
   }
 
   const auth = req.headers.authorization || '';
