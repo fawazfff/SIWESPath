@@ -340,7 +340,7 @@ function resources(){return pageHero('Resources','Student resources are being pr
 function cta(){return `<section class="cta-band"><div class="shell cta-inner"><h2>Find a placement. Record your work. Finish your report.</h2><a class="btn" href="/how-it-works" data-link>See the process <span class="arrow">↗</span></a></div></section>`;}
 function navigate(path){const url=new URL(path,location.origin);history.pushState({},'',url.pathname);render();window.scrollTo({top:0,behavior:'instant'});}
 function render(){const path=location.pathname.replace(/\/$/,'')||'/';const view=pages[path]||(()=>simple('This page is on its way.','The page you’re looking for is not available yet.'));app.classList.remove('page-enter');void app.offsetWidth;app.innerHTML=view();app.classList.add('page-enter');document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));document.querySelector('.mobile-nav').classList.remove('open');document.querySelector('.menu-toggle').setAttribute('aria-expanded','false');document.querySelector('.menu-toggle').textContent='☰';bindForms();observeReveals();}
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');if(!a)return;const href=a.getAttribute('href');if(!href||href.startsWith('http'))return;const targetPath=new URL(href,location.origin).pathname.replace(/\\/+$/,'')||'/';if(appManagedPaths.has(targetPath)){location.assign(targetPath);return;}e.preventDefault();navigate(href);});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-link]');if(!a)return;const href=a.getAttribute('href');if(!href||href.startsWith('http'))return;const targetPath=new URL(href,location.origin).pathname.replace(/\/+$/,'')||'/';if(appManagedPaths.has(targetPath)){location.assign(targetPath);return;}e.preventDefault();navigate(href);});
 
 document.querySelector('.menu-toggle').addEventListener('click',()=>{const m=document.querySelector('.mobile-nav');const open=!m.classList.contains('open');m.classList.toggle('open',open);document.querySelector('.menu-toggle').textContent=open?'×':'☰';document.querySelector('.menu-toggle').setAttribute('aria-expanded',String(open));});
 function observeReveals(){const els=document.querySelectorAll('.reveal');if(!('IntersectionObserver'in window)){els.forEach(e=>e.classList.add('visible'));return;}const io=new IntersectionObserver(entries=>entries.forEach(x=>{if(x.isIntersecting){x.target.classList.add('visible');io.unobserve(x.target);}}),{threshold:.12});els.forEach(e=>io.observe(e));}
@@ -359,7 +359,7 @@ window.SIWESPathLegacyAfterRender=()=>{
 };
 window.addEventListener('error',event=>{if(event.target&&event.target.tagName==='IMG')event.target.classList.add('image-unavailable');});
 const appManagedPaths=new Set(['/placements','/eligibility','/applications','/logbook','/reports','/profile','/sign-in','/sign-up','/privacy','/terms','/auth/callback']);
-const currentPath=location.pathname.replace(/\\/+$/,'')||'/';
+const currentPath=location.pathname.replace(/\/+$/,'')||'/';
 let hasStoredAuthSession=false;try{hasStoredAuthSession=Boolean(localStorage.getItem('sb-ujeyybdabqudzgvjbpiv-auth-token'));}catch{}
 if(appManagedPaths.has(currentPath)||(currentPath==='/'&&hasStoredAuthSession)){
  app.innerHTML='<section class="page-body"><div class="shell"><p>Loading your SIWESPath workspace…</p></div></section>';
