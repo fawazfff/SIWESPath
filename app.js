@@ -115,18 +115,36 @@ async function placements(){
   document.querySelector('#suggest-feedback').innerHTML=error?msg('Could not submit this listing. '+error.message,true):msg('Thanks. Your listing is submitted for review and will not be shown as verified.');if(!error)e.target.reset();
  });
  host.addEventListener('click',async e=>{
-  const more=e.target.closest('#load-more-placement-records');if(more){await loadMore();return;}
-  const b=e.target.closest('.save-placement');if(!b)return;
-  const u=await userNow();if(!u){setPage('/sign-in',authPage('signin'));return;}
-  const studentProfile=await getStudentProfile(u.id);if(!profileCompletion(studentProfile).complete){await goToProfileSetup();return;}
-  const p=data.find(x=>x.id===b.dataset.id);if(!p)return;
-  const existing=await supabase.from('applications').select('id').eq('user_id',u.id).eq('placement_id',p.id).maybeSingle();
-  if(existing.error){alert(existing.error.message);return;}
-  if(existing.data){b.textContent='Already saved';b.disabled=true;return;}
-  const {error}=await supabase.from('applications').insert({user_id:u.id,placement_id:p.id,organisation:p.organisation,role_title:p.role_title,application_url:p.application_url||(p.company_url?p.company_url:(p.employer_email?'mailto:'+p.employer_email:(p.itf_contact_email?'mailto:'+p.itf_contact_email:null))),status:'saved'});
-  b.textContent=error?'Could not save':'Saved';b.disabled=!error;if(error)alert(error.message);
+  const more=e.target.closest('#load-more-placement-records');if(more){if(!more.disabled)await loadMore();return;}
+  const b=e.target.closest('.save-placement');if(!b||b.disabled)return;
+
+  b.disabled=true;
+  b.textContent='Checking…';
+
+  try{
+   const u=await userNow();
+   if(!u){setPage('/sign-in',authPage('signin'));return;}
+
+   const studentProfile=await getStudentProfile(u.id);
+   if(!profileCompletion(studentProfile).complete){await goToProfileSetup();return;}
+
+   const p=data.find(x=>x.id===b.dataset.id);
+   if(!p)throw new Error('This placement is no longer in the loaded list. Refresh and try again.');
+
+   const {data:result,error}=await supabase.rpc('save_placement_once',{p_placement_id:p.id});
+   if(error)throw error;
+
+   b.textContent=result?.saved?'Saved':'Already saved';
+   b.disabled=true;
+  }catch(error){
+   console.error('SIWESPath placement save failed:',error);
+   b.disabled=false;
+   b.textContent='Try again';
+   alert(error?.message||'Could not save this placement. Please try again.');
+  }
  });
-}function authPage(mode){const signup=mode==='signup';return shell(signup?'Student registration':'Welcome back',signup?'Create your SIWESPath account.':'Sign in to continue.',signup?'Use an email you can access. Your profile will be private.':'Your applications and logbook are only visible to your account.',`<div class="auth-wrap"><form id="account-form" data-auth-mode="${signup?'signup':'signin'}" class="workbench app-form">${signup?field('Full name','full_name')+field('School / institution','institution')+field('Department','department')+field('Email address','email','email')+field('Password','password','password'):` ${field('Email address','email','email')}${field('Password','password','password')}`}<button class="btn coral" type="submit">${signup?'Create account':'Sign in'} <span class="arrow">↗</span></button><button class="btn light google-auth" type="button" id="google-signin">Continue with Google</button><div id="account-feedback"></div><p class="form-note">${signup?'Already registered?':'New to SIWESPath?'} <a class="text-link" href="${signup?'/sign-in':'/sign-up'}" data-link>${signup?'Sign in':'Create an account'}</a></p></form></div>`);}
+}
+function authPage(mode){const signup=mode==='signup';return shell(signup?'Student registration':'Welcome back',signup?'Create your SIWESPath account.':'Sign in to continue.',signup?'Use an email you can access. Your profile will be private.':'Your applications and logbook are only visible to your account.',`<div class="auth-wrap"><form id="account-form" data-auth-mode="${signup?'signup':'signin'}" class="workbench app-form">${signup?field('Full name','full_name')+field('School / institution','institution')+field('Department','department')+field('Email address','email','email')+field('Password','password','password'):` ${field('Email address','email','email')}${field('Password','password','password')}`}<button class="btn coral" type="submit">${signup?'Create account':'Sign in'} <span class="arrow">↗</span></button><button class="btn light google-auth" type="button" id="google-signin">Continue with Google</button><div id="account-feedback"></div><p class="form-note">${signup?'Already registered?':'New to SIWESPath?'} <a class="text-link" href="${signup?'/sign-in':'/sign-up'}" data-link>${signup?'Sign in':'Create an account'}</a></p></form></div>`);}
 function showConfirmationResend(email,message){
  const feedback=document.querySelector('#account-feedback');if(!feedback)return;feedback.innerHTML=msg(message);
  const button=document.createElement('button');button.type='button';button.className='text-link';button.textContent='Resend confirmation email';
