@@ -44,6 +44,6 @@ test('dashboard counts public placements in the database instead of downloading 
 });
 
 test('PostgREST cursor values escape reserved characters', () => {
-  assert.match(app, /const pgFilterValue = value =>/);
-  assert.match(app, /\.replace\(\/\\\\\/g,'\\\\\\\\'\)\.replace\(\/"/g,'\\\\"'\)/);
+  assert.ok(app.includes('const pgFilterValue = value =>'));
+  assert.ok(app.includes(String.raw\`String(value).replace(/\\/g,'\\\\').replace(/"/g,'\\"')\`));
 });
