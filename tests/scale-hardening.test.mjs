@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const api = readFileSync(new URL('../api/assist.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261222235000_scale_hardening.sql', import.meta.url), 'utf8');
+const placementValidationMigration = readFileSync(new URL('../supabase/migrations/20261222235500_validate_saved_placement.sql', import.meta.url), 'utf8');
 
 test('AI quota is consumed through one database RPC, not separate count and insert calls', () => {
   assert.match(api, /\/rest\/v1\/rpc\/consume_ai_request/);
