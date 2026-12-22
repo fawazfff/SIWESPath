@@ -29,7 +29,7 @@ test('placements and employer listings use bounded keyset pagination', () => {
 
   assert.match(employers, /\.limit\(PAGE_SIZE\)/);
   assert.match(employers, /organisation\.gt\./);
-  assert.match(employers, /\.gt\('id'/);
+  assert.match(employers, /id\.gt\./);
   assert.doesNotMatch(employers, /\.range\(/);
 
   assert.match(eligibility, /\.limit\(PAGE_SIZE\)/);
