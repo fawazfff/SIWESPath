@@ -112,3 +112,9 @@ The Supabase project is shared with another application. Avoid destructive schem
 The project includes a practical guide based on 20 web engineering articles, platform guides and case studies. It covers Core Web Vitals, mobile loading, image and font delivery, JavaScript cost, cursor pagination, caching, accessibility, measurement and the performance decisions applied to SIWESPath.
 
 Read [docs/performance-engineering-notes.md](docs/performance-engineering-notes.md).
+
+## Scale engineering playbook
+
+The project includes a second engineering guide based on 20 articles from Meta, Instagram, Discord, Slack, Shopify, Airbnb, Pinterest and Google SRE. It documents patterns that fit SIWESPath, the changes made for safe retries and bounded AI work, and the infrastructure that is deliberately not being added prematurely.
+
+Read [docs/scale-engineering-playbook.md](docs/scale-engineering-playbook.md).
