@@ -15,18 +15,35 @@ test('inline HTML scripts are valid browser JavaScript', () => {
   }
 });
 
-test('public placement and employer listings use bounded pages', () => {
+test('placements and employer listings use bounded keyset pagination', () => {
   const placements = app.slice(app.indexOf('async function placements(){'), app.indexOf('function authPage(mode){'));
   const employers = app.slice(app.indexOf('async function employerDirectory(){'), app.indexOf('const routes={'));
+  const eligibility = app.slice(app.indexOf('async function eligibilityPage(){'), app.indexOf('async function reportPage(){'));
 
-  assert.match(placements, /\.range\(0,PAGE_SIZE-1\)/);
-  assert.match(placements, /\.range\(placementOffset,placementOffset\+PAGE_SIZE-1\)/);
-  assert.match(employers, /\.range\(0,PAGE_SIZE-1\)/);
-  assert.match(employers, /\.range\(offset,offset+PAGE_SIZE-1\)/);
+  assert.match(placements, /\.limit\(PAGE_SIZE\)/);
+  assert.match(placements, /created_at\.lt\./);
+  assert.match(placements, /organisation\.gt\./);
+  assert.match(placements, /\.gt\('id'/);
+  assert.match(placements, /nullsFirst:false/);
+  assert.doesNotMatch(placements, /\.range\(/);
+
+  assert.match(employers, /\.limit\(PAGE_SIZE\)/);
+  assert.match(employers, /organisation\.gt\./);
+  assert.match(employers, /\.gt\('id'/);
+  assert.doesNotMatch(employers, /\.range\(/);
+
+  assert.match(eligibility, /\.limit\(PAGE_SIZE\)/);
+  assert.match(eligibility, /created_at\.lt\./);
+  assert.doesNotMatch(eligibility, /\.range\(/);
 });
 
 test('dashboard counts public placements in the database instead of downloading every row', () => {
   const dashboard = app.slice(app.indexOf('async function dashboardPage(){'), app.indexOf('async function applicationsPage(){'));
   assert.equal((dashboard.match(/count:'exact',head:true/g) || []).length, 4);
   assert.doesNotMatch(dashboard, /from\('placements'\)\.select\('id,listing_status,availability_status,verified,deadline'\)/);
+});
+
+test('PostgREST cursor values escape reserved characters', () => {
+  assert.match(app, /const pgFilterValue = value =>/);
+  assert.match(app, /\.replace\(\/\\\\\/g,'\\\\\\\\'\)\.replace\(\/"/g,'\\\\"'\)/);
 });
