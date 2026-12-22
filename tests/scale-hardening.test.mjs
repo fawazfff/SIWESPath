@@ -43,6 +43,11 @@ test('placement saves use the database idempotency RPC and lock the button befor
   assert.match(migration, /public\.save_placement_once/);
 });
 
+test('placement save RPC follows the same public availability rules as the finder', () => {
+  assert.match(placementValidationMigration, /availability_status = 'check_availability'[\\s\\S]*?availability_status = 'open' and verified is true/);
+  assert.match(placementValidationMigration, /timezone\\('Africa\\/Lagos'/);
+});
+
 test('new database functions are invoker functions with explicit execute grants', () => {
   assert.equal((migration.match(/security invoker/gi) || []).length, 3);
   assert.doesNotMatch(migration, /security definer/i);
