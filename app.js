@@ -41,7 +41,7 @@ async function placements(){
  render(shell('Placements','Find a place to complete your SIWES.','Explore published opportunities and organisations you can contact, all in one place. Check each listing before applying.','<div class="listing-tools"><input id="placement-search" placeholder="Search company, field or role" aria-label="Search placements"><select id="placement-state" aria-label="Filter by state"><option value="">All 36 states + FCT</option>'+NIGERIAN_STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'</select></div><div id="placement-results"><p>Loading opportunities…</p></div><div class="placement-contribute"><button id="show-placement-form" class="text-link" type="button">Know a SIWES opening? Suggest a listing ↗</button><div id="placement-form-host"></div></div>'));
  const host=document.querySelector('#placement-results');
  const [{data:initialPlacements,error},{data:initialDirectory,error:directoryError}]=await Promise.all([
-  supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE),
+  supabase.from('placements').select('id,created_at,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE),
   supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE)
  ]);
  if(error||directoryError){host.innerHTML=msg('Could not load the discovery directory. Please refresh and try again.',true);console.error('SIWESPath discovery query failed:',error||directoryError);return;}
@@ -77,7 +77,7 @@ async function placements(){
   if(loadingMore||(!hasMorePlacements&&!hasMoreDirectory))return;
   loadingMore=true;loadError='';paint();
   try{
-   let placementQuery=supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']);
+   let placementQuery=supabase.from('placements').select('id,created_at,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']);
    if(placementCursor){
     if(placementCursor.created_at){
      const created=pgFilterValue(placementCursor.created_at);
@@ -164,7 +164,7 @@ async function logbookPage(){const u=await userNow();if(!u){render(shell('Digita
 async function eligibilityPage(){
  const u=await userNow();if(!u){history.pushState({},'','/sign-in');await runRoute('/sign-in');return;}
  const PAGE_SIZE=25;
- const [{data:p},{data:initialJobs,error:jobError}]=await Promise.all([supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle(),supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE)]);
+ const [{data:p},{data:initialJobs,error:jobError}]=await Promise.all([supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle(),supabase.from('placements').select('id,created_at,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE)]);
  let profile=p||{},allJobs=initialJobs||[],jobsCursor=allJobs[allJobs.length-1]||null,hasMoreJobs=allJobs.length===PAGE_SIZE;
  let publicJobs=allJobs.filter(j=>getPublicPlacementStatus(j));
  const states=NIGERIAN_STATES.filter(x=>x!=='Nationwide / Remote');
@@ -200,7 +200,7 @@ async function eligibilityPage(){
   if(loadMoreButton.disabled||!hasMoreJobs)return;
   loadMoreButton.disabled=true;loadMoreButton.textContent='Loading placements…';
   const status=document.querySelector('#eligibility-load-status');status.textContent='Loading more opportunities…';
-  let query=supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']);
+  let query=supabase.from('placements').select('id,created_at,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']);
   if(jobsCursor){
    if(jobsCursor.created_at){
     const created=pgFilterValue(jobsCursor.created_at);
