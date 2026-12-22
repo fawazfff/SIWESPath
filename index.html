@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#315cf4"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/favicon.svg"><meta name="description" content="SIWESPath helps Nigerian students find industrial training placements, prepare applications, keep their logbooks and complete their SIWES reports.">
 <title>SIWESPath | SIWES, organised.</title>
-<link rel="preconnect" href="https://myiuc.com">
 <script>
 if(location.pathname==='/'||location.pathname==='/index.html'){
+ const heroConnection=document.createElement('link');heroConnection.rel='preconnect';heroConnection.href='https://myiuc.com';document.head.appendChild(heroConnection);
  let returningStudent=false;try{returningStudent=Boolean(localStorage.getItem('sb-ujeyybdabqudzgvjbpiv-auth-token'));}catch{}
  if(!returningStudent){const heroPreload=document.createElement('link');heroPreload.rel='preload';heroPreload.as='image';heroPreload.href='https://myiuc.com/static/cms/images/ST/BTS%202.png';heroPreload.fetchPriority='high';document.head.appendChild(heroPreload);}
 }
