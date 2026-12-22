@@ -357,7 +357,8 @@ window.SIWESPathLegacyAfterRender=()=>{
 window.addEventListener('error',event=>{if(event.target&&event.target.tagName==='IMG')event.target.classList.add('image-unavailable');});
 const appManagedPaths=new Set(['/placements','/eligibility','/applications','/logbook','/reports','/profile','/sign-in','/sign-up','/privacy','/terms','/auth/callback']);
 const currentPath=location.pathname.replace(/\\/+$/,'')||'/';
-if(appManagedPaths.has(currentPath)){
+let hasStoredAuthSession=false;try{hasStoredAuthSession=Boolean(localStorage.getItem('sb-ujeyybdabqudzgvjbpiv-auth-token'));}catch{}
+if(appManagedPaths.has(currentPath)||(currentPath==='/'&&hasStoredAuthSession)){
  app.innerHTML='<section class="page-body"><div class="shell"><p>Loading your SIWESPath workspace…</p></div></section>';
  const esmConnection=document.createElement('link');esmConnection.rel='preconnect';esmConnection.href='https://esm.sh';esmConnection.crossOrigin='anonymous';document.head.appendChild(esmConnection);
  const supabaseConnection=document.createElement('link');supabaseConnection.rel='preconnect';supabaseConnection.href='https://ujeyybdabqudzgvjbpiv.supabase.co';supabaseConnection.crossOrigin='anonymous';document.head.appendChild(supabaseConnection);
