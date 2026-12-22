@@ -26,6 +26,7 @@ const btn = (s) => `<button class="btn coral" type="submit">${s} <span class="ar
 function setPage(path,html){history.pushState({},'',path);if(html)render(html);window.scrollTo({top:0,behavior:'instant'});}
 function render(html){
  app.innerHTML=html;
+ const authForm=app.querySelector('#account-form');if(authForm)authForm.addEventListener('submit',handleAuth);
  const path=location.pathname.replace(/\/$/,'')||'/';
  document.querySelectorAll('.nav-links a,.mobile-nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));
  const menu=document.querySelector('.mobile-nav');if(menu)menu.classList.remove('open');
@@ -186,7 +187,7 @@ const routes={
 async function runRoute(path){
  const normalized=(path||'/').replace(/\/$/,'')||'/';
  const fn=routes[normalized]||routes['/'];
- try{const u=await userNow();const gated=['/','/eligibility','/applications','/logbook','/reports'];if(u&&gated.includes(normalized)){const p=await getStudentProfile(u.id);if(!profileCompletion(p).complete){await goToProfileSetup();return;}}await fn();}
+ try{const gated=['/','/eligibility','/applications','/logbook','/reports'];if(gated.includes(normalized)){const u=await userNow();if(u){const p=await getStudentProfile(u.id);if(!profileCompletion(p).complete){await goToProfileSetup();return;}}}await fn();}
  catch(error){
   console.error('SIWESPath route failed:',normalized,error);
   render(shell('Something went wrong','This page did not load.','Your saved records have not been changed. Check your connection and try again.',`<button class="btn coral" id="retry-page" type="button">Try again ↗</button>`));
@@ -201,7 +202,7 @@ document.addEventListener('click',async e=>{
  e.preventDefault();e.stopImmediatePropagation();
  history.pushState({},'',path);await runRoute(path);window.scrollTo({top:0,behavior:'instant'});
 },true);
-document.addEventListener('submit',e=>{if(e.target.id==='account-form')handleAuth(e);});
+
 window.addEventListener('popstate',()=>runRoute(location.pathname));
 function syncNavigation(session){
  const links=session?[['/placements','Placements'],['/eligibility','Eligibility'],['/applications','Applications'],['/logbook','Digital logbook'],['/reports','Final report']]:[['/about','About'],['/placements','Placements'],['/applications','Applications'],['/logbook','Digital logbook']];
