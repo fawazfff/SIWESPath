@@ -5,6 +5,7 @@ import { localDateKey, getWeekStartDateKey } from './date-utils.mjs';
 const supabase = createClient('https://ujeyybdabqudzgvjbpiv.supabase.co', 'sb_publishable_v84EX2-GWRA35mL367rY_A_LHFGJ59M');
 const app = document.querySelector('#app');
 const esc = (v='') => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pgFilterValue = value => '"' + String(value).replace(/\\/g,'\\\\').replace(/"/g,'\\"') + '"';
 const safeUrl = value => { try { const u = new URL(value, location.origin); return ['https:','http:','mailto:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 const fmt = d => d ? new Date(d+'T00:00:00').toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}) : 'Not stated';
 const userNow = async () => (await supabase.auth.getUser()).data.user;
@@ -35,17 +36,17 @@ function render(html){
 }
 async function placements(){
  const PAGE_SIZE=25;
- let data=[],directoryData=[],placementOffset=0,directoryOffset=0;
+ let data=[],directoryData=[],placementCursor=null,directoryCursor=null;
  let hasMorePlacements=true,hasMoreDirectory=true,loadingMore=false,loadError='';
  render(shell('Placements','Find a place to complete your SIWES.','Explore published opportunities and organisations you can contact, all in one place. Check each listing before applying.','<div class="listing-tools"><input id="placement-search" placeholder="Search company, field or role" aria-label="Search placements"><select id="placement-state" aria-label="Filter by state"><option value="">All 36 states + FCT</option>'+NIGERIAN_STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'</select></div><div id="placement-results"><p>Loading opportunities…</p></div><div class="placement-contribute"><button id="show-placement-form" class="text-link" type="button">Know a SIWES opening? Suggest a listing ↗</button><div id="placement-form-host"></div></div>'));
  const host=document.querySelector('#placement-results');
  const [{data:initialPlacements,error},{data:initialDirectory,error:directoryError}]=await Promise.all([
-  supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').order('created_at',{ascending:false}).order('id',{ascending:true}).range(0,PAGE_SIZE-1),
-  supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).range(0,PAGE_SIZE-1)
+  supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE),
+  supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE)
  ]);
  if(error||directoryError){host.innerHTML=msg('Could not load the discovery directory. Please refresh and try again.',true);console.error('SIWESPath discovery query failed:',error||directoryError);return;}
  data=initialPlacements||[];directoryData=initialDirectory||[];
- placementOffset=data.length;directoryOffset=directoryData.length;
+ placementCursor=data[data.length-1]||null;directoryCursor=directoryData[directoryData.length-1]||null;
  hasMorePlacements=data.length===PAGE_SIZE;hasMoreDirectory=directoryData.length===PAGE_SIZE;
  const hasContact=p=>Boolean((p.application_url&&safeUrl(p.application_url))||(p.company_url&&safeUrl(p.company_url))||(p.employer_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.employer_email.trim()))||(p.itf_contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.itf_contact_email.trim()))||(p.employer_phone&&p.employer_phone.replace(/[^+0-9]/g,'').length>=7));
  const renderOpportunity=p=>{
@@ -76,14 +77,26 @@ async function placements(){
   if(loadingMore||(!hasMorePlacements&&!hasMoreDirectory))return;
   loadingMore=true;loadError='';paint();
   try{
-   const placementRequest=hasMorePlacements?supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').order('created_at',{ascending:false}).order('id',{ascending:true}).range(placementOffset,placementOffset+PAGE_SIZE-1):Promise.resolve({data:[],error:null});
-   const directoryRequest=hasMoreDirectory?supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).range(directoryOffset,directoryOffset+PAGE_SIZE-1):Promise.resolve({data:[],error:null});
+   let placementQuery=supabase.from('placements').select('id,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']);
+   if(placementCursor){
+    if(placementCursor.created_at){
+     const created=pgFilterValue(placementCursor.created_at);
+     placementQuery=placementQuery.or('created_at.lt.'+created+',and(created_at.eq.'+created+',id.gt.'+pgFilterValue(placementCursor.id)+'),created_at.is.null');
+    }else{
+     placementQuery=placementQuery.is('created_at',null).gt('id',placementCursor.id);
+    }
+   }
+   const placementRequest=hasMorePlacements?placementQuery.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE):Promise.resolve({data:[],error:null});
+   let directoryQuery=supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url');
+   if(directoryCursor)directoryQuery=directoryQuery.or('organisation.gt.'+pgFilterValue(directoryCursor.organisation)+',and(organisation.eq.'+pgFilterValue(directoryCursor.organisation)+',id.gt.'+pgFilterValue(directoryCursor.id)+')');
+   const directoryRequest=hasMoreDirectory?directoryQuery.order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE):Promise.resolve({data:[],error:null});
    const [nextPlacements,nextDirectory]=await Promise.all([placementRequest,directoryRequest]);
    if(nextPlacements.error)throw nextPlacements.error;
    if(nextDirectory.error)throw nextDirectory.error;
    const newPlacements=nextPlacements.data||[],newDirectory=nextDirectory.data||[];
    data=data.concat(newPlacements);directoryData=directoryData.concat(newDirectory);
-   placementOffset+=newPlacements.length;directoryOffset+=newDirectory.length;
+   placementCursor=newPlacements[newPlacements.length-1]||placementCursor;
+   directoryCursor=newDirectory[newDirectory.length-1]||directoryCursor;
    hasMorePlacements=newPlacements.length===PAGE_SIZE;hasMoreDirectory=newDirectory.length===PAGE_SIZE;
   }catch(err){loadError='Could not load more records. Please check your connection and try again.';console.error('SIWESPath pagination failed:',err);}
   finally{loadingMore=false;paint();}
@@ -151,8 +164,8 @@ async function logbookPage(){const u=await userNow();if(!u){render(shell('Digita
 async function eligibilityPage(){
  const u=await userNow();if(!u){history.pushState({},'','/sign-in');await runRoute('/sign-in');return;}
  const PAGE_SIZE=25;
- const [{data:p},{data:initialJobs,error:jobError}]=await Promise.all([supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle(),supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').order('created_at',{ascending:false}).order('id',{ascending:true}).range(0,PAGE_SIZE-1)]);
- let profile=p||{},allJobs=initialJobs||[],jobsOffset=allJobs.length,hasMoreJobs=allJobs.length===PAGE_SIZE;
+ const [{data:p},{data:initialJobs,error:jobError}]=await Promise.all([supabase.from('profiles').select('*').eq('user_id',u.id).maybeSingle(),supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE)]);
+ let profile=p||{},allJobs=initialJobs||[],jobsCursor=allJobs[allJobs.length-1]||null,hasMoreJobs=allJobs.length===PAGE_SIZE;
  let publicJobs=allJobs.filter(j=>getPublicPlacementStatus(j));
  const states=NIGERIAN_STATES.filter(x=>x!=='Nationwide / Remote');
  const courses=['Accounting','Agriculture','Biochemistry','Biology','Business Administration','Chemical Engineering','Chemistry','Civil Engineering','Computer Engineering','Computer Science','Cybersecurity','Data Science','Economics','Electrical/Electronic Engineering','Geology','Information Technology','Information Systems','Mass Communication','Mathematics','Mechanical Engineering','Mechatronics Engineering','Microbiology','Physics','Software Engineering','Statistics','Other / not listed'];
@@ -187,9 +200,18 @@ async function eligibilityPage(){
   if(loadMoreButton.disabled||!hasMoreJobs)return;
   loadMoreButton.disabled=true;loadMoreButton.textContent='Loading placements…';
   const status=document.querySelector('#eligibility-load-status');status.textContent='Loading more opportunities…';
-  const {data:next,error}=await supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').order('created_at',{ascending:false}).order('id',{ascending:true}).range(jobsOffset,jobsOffset+PAGE_SIZE-1);
+  let query=supabase.from('placements').select('id,organisation,role_title,field,state,eligibility_criteria,eligibility,description,listing_status,availability_status,verified,deadline').eq('listing_status','open').in('availability_status',['open','check_availability']);
+  if(jobsCursor){
+   if(jobsCursor.created_at){
+    const created=pgFilterValue(jobsCursor.created_at);
+    query=query.or('created_at.lt.'+created+',and(created_at.eq.'+created+',id.gt.'+pgFilterValue(jobsCursor.id)+'),created_at.is.null');
+   }else{
+    query=query.is('created_at',null).gt('id',jobsCursor.id);
+   }
+  }
+  const {data:next,error}=await query.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE);
   if(error){status.textContent='Could not load more placements. Please check your connection and try again.';loadMoreButton.disabled=false;loadMoreButton.textContent='Try loading again';return;}
-  const items=next||[];allJobs=allJobs.concat(items);jobsOffset+=items.length;hasMoreJobs=items.length===PAGE_SIZE;publicJobs=allJobs.filter(j=>getPublicPlacementStatus(j));
+  const items=next||[];allJobs=allJobs.concat(items);jobsCursor=items[items.length-1]||jobsCursor;hasMoreJobs=items.length===PAGE_SIZE;publicJobs=allJobs.filter(j=>getPublicPlacementStatus(j));
   const firstSelect=document.querySelector('#eligibility-job-a'),secondSelect=document.querySelector('#eligibility-job-b'),firstValue=firstSelect.value,secondValue=secondSelect.value;
   firstSelect.innerHTML='<option value="">Choose first placement</option>'+buildPlacementOptions();secondSelect.innerHTML='<option value="">Choose second placement</option>'+buildPlacementOptions();
   firstSelect.value=firstValue;secondSelect.value=secondValue;
@@ -233,12 +255,12 @@ const guestFeatureStyles=document.createElement('style');guestFeatureStyles.text
 
 async function employerDirectory(){
  const PAGE_SIZE=25,states=NIGERIAN_STATES.filter(state=>state!=='Nationwide / Remote');
- let data=[],offset=0,hasMore=true,loadingMore=false,loadError='';
+ let data=[],cursor=null,hasMore=true,loadingMore=false,loadError='';
  render(shell('Employer directory','Explore organisations by state.','Browse employer records, published SIWES programmes and ITF or institutional support offices. Support offices can help with local referrals; they are not employers.','<div class="listing-tools"><input id="employer-search" placeholder="Search organisation, course or location" aria-label="Search employers"><select id="employer-state" aria-label="Filter by state"><option value="">All states and FCT</option>'+states.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'<option value="__not_stated__">State not stated by source</option></select></div><div id="employer-results"><p>Loading employer records…</p></div><p class="form-note">Sources: <a class="text-link" href="https://siwes.itf.gov.ng/Identity/LandingPage/viewEmployerRequest" target="_blank" rel="noopener noreferrer">ITF employer requests ↗</a> · <a class="text-link" href="https://siwes.itf.gov.ng/Identity/LandingPage/Empland" target="_blank" rel="noopener noreferrer">ITF registered employers ↗</a>. Contact details are reproduced from public sources and may need confirmation. Where ITF does not publish a location, the state is shown as not stated rather than guessed.</p>'));
  const host=document.querySelector('#employer-results');
- const initial=await supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_record_no,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).range(0,PAGE_SIZE-1);
+ const initial=await supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_record_no,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE);
  if(initial.error){host.innerHTML=msg('Could not load the employer directory. '+initial.error.message,true);return;}
- data=initial.data||[];offset=data.length;hasMore=data.length===PAGE_SIZE;
+ data=initial.data||[];cursor=data[data.length-1]||null;hasMore=data.length===PAGE_SIZE;
  const paint=()=>{
   const q=document.querySelector('#employer-search').value.trim().toLowerCase(),state=document.querySelector('#employer-state').value;
   const rows=data.filter(x=>(!state||(state==='__not_stated__'?getPlacementLocationState(x)==='Location not stated':getPlacementLocationState(x)===state))&&(!q||[x.organisation,x.address,x.business_line,x.courses,x.area_office,x.state].join(' ').toLowerCase().includes(q)));
@@ -248,8 +270,10 @@ async function employerDirectory(){
  async function loadMore(){
   if(loadingMore||!hasMore)return;loadingMore=true;loadError='';paint();
   try{
-   const {data:next,error}=await supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_record_no,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).range(offset,offset+PAGE_SIZE-1);
-   if(error)throw error;const items=next||[];data=data.concat(items);offset+=items.length;hasMore=items.length===PAGE_SIZE;
+   let query=supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_record_no,source_type,official_url,application_url');
+   if(cursor)query=query.or('organisation.gt.'+pgFilterValue(cursor.organisation)+',and(organisation.eq.'+pgFilterValue(cursor.organisation)+',id.gt.'+pgFilterValue(cursor.id)+')');
+   const {data:next,error}=await query.order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE);
+   if(error)throw error;const items=next||[];data=data.concat(items);cursor=items[items.length-1]||cursor;hasMore=items.length===PAGE_SIZE;
   }catch(err){loadError='Could not load more employers. Please check your connection and try again.';console.error('SIWESPath employer pagination failed:',err);}
   finally{loadingMore=false;paint();}
  }
