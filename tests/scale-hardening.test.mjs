@@ -44,7 +44,8 @@ test('placement saves use the database idempotency RPC and lock the button befor
 });
 
 test('placement save RPC follows the same public availability rules as the finder', () => {
-  assert.match(placementValidationMigration, /availability_status = 'check_availability'[\\s\\S]*?availability_status = 'open' and verified is true/);
+  assert.ok(placementValidationMigration.includes("availability_status = 'check_availability'"));
+  assert.ok(placementValidationMigration.includes("availability_status = 'open' and verified is true"));
   assert.ok(placementValidationMigration.includes("timezone('Africa/Lagos'"));
 });
 
