@@ -33,6 +33,6 @@ export function rankOpportunities(student = {}, opportunities = []) {
   return (opportunities || []).map(item => {
     const reasons = getOpportunityMatchReasons(student, item);
     const confirmed = item.availability_status === "open" && item.verified === true ? 1 : 0;
-    return { opportunity: item, reasons, score: reasons.length + confirmed };
+    return { opportunity: item, reasons, score: reasons.length };
   }).sort((a, b) => b.score - a.score);
 }
