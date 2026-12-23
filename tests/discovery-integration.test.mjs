@@ -15,7 +15,7 @@ test('placements search is executed in the database and filters both listings an
 });
 
 test('opportunity cards display a real listing date from the search response', () => {
-  assert.match(app, /Listed:<\\/b>.*p\\.created_at/);
+  assert.ok(app.includes("Listed:</b> '+fmt((p.created_at||'').slice(0,10))"));
 });
 
 test('students can save searches and read private in-app opportunity notifications', () => {
