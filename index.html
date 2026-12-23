@@ -409,6 +409,14 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
  .admin-run-row small,.admin-run-row p{grid-column:auto}
 }
 
+
+.discovery-quick-searches{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin:16px 0 8px;padding:13px 0;border-top:1px solid var(--line,#e8e2da);border-bottom:1px solid var(--line,#e8e2da)}
+.discovery-quick-searches>span{font-size:12px;color:var(--muted,#77716b)}
+.discovery-quick-searches button{background:none;border:0;padding:4px 0;cursor:pointer;font:inherit;font-size:13px;color:var(--ink,#292722);text-decoration:underline;text-underline-offset:4px}
+.discovery-quick-searches button:hover,.discovery-quick-searches button:focus-visible{color:var(--coral,#bd624e)}
+.discovery-quick-searches button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:560px){.discovery-quick-searches{align-items:flex-start;gap:8px 14px}.discovery-quick-searches>span{width:100%}}
+
 </style>
 </head>
 <body>
