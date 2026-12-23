@@ -7,7 +7,10 @@ const migration = readFileSync(new URL('../supabase/migrations/20261223082432_pr
 
 test('feed ingestion requires recorded republication permission and manual review is the default', () => {
   assert.match(worker, /if \(!source\.authorized_to_republish\)/);
-  assert.match(worker, /data = \{[\s\S]*?availability_status: "check_availability"/);
+  assert.match(worker, /availability_status: "check_availability"/);
+  assert.match(worker, /source\.auto_publish && newItems\.length/);
+  const batchPayload = worker.slice(worker.indexOf("const payload = batch.map"), worker.indexOf("const upsertResponse = await db"));
+  assert.doesNotMatch(batchPayload, /listing_status\s*:|verified\s*:/);
   assert.match(worker, /if \(source\.auto_publish && newItems\.length\)/);
   assert.match(worker, /listing_status: "open"/);
   assert.match(worker, /verified: true/);
@@ -33,10 +36,10 @@ test('feed refreshes are idempotent, batched, and keep manual rejected / expired
   assert.match(worker, /on_conflict=source_id,external_id/);
   assert.match(worker, /i \+= 50/);
   assert.match(worker, /const oldByExternal = new Map/);
-  assert.match(worker, /const old = oldByExternal\.get\(job\.external_id\)/);
-  assert.match(worker, /listing_status: "open"/);
-  assert.match(worker, /verified: true/);
-  assert.match(worker, /listing_status/);
+  const batchPayload = worker.slice(worker.indexOf("const payload = batch.map"), worker.indexOf("const upsertResponse = await db"));
+  assert.doesNotMatch(batchPayload, /listing_status\s*:|verified\s*:/);
+  assert.match(worker, /\["open", "needs_review"\]\.includes\(old\.listing_status\)/);
+  assert.match(worker, /oldByExternal\.has\(job\.external_id\)/);
   assert.match(worker, /if \(complete\)/);
   assert.match(worker, /missing_runs/);
   assert.match(worker, /misses >= 2/);
