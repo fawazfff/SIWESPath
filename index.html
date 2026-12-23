@@ -409,6 +409,34 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
  .admin-run-row small,.admin-run-row p{grid-column:auto}
 }
 
+
+.discovery-quick-searches{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin:16px 0 8px;padding:13px 0;border-top:1px solid var(--line,#e8e2da);border-bottom:1px solid var(--line,#e8e2da)}
+.discovery-quick-searches>span{font-size:12px;color:var(--muted,#77716b)}
+.discovery-quick-searches button{background:none;border:0;padding:4px 0;cursor:pointer;font:inherit;font-size:13px;color:var(--ink,#292722);text-decoration:underline;text-underline-offset:4px}
+.discovery-quick-searches button:hover,.discovery-quick-searches button:focus-visible{color:var(--coral,#bd624e)}
+.discovery-quick-searches button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:560px){.discovery-quick-searches{align-items:flex-start;gap:8px 14px}.discovery-quick-searches>span{width:100%}}
+
+
+.auth-wrap .workbench{gap:18px}
+.auth-progress{display:flex;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
+.auth-progress span:last-child{color:var(--wine)}
+.auth-wrap .app-field{gap:8px}
+.auth-wrap .app-field>span{font-size:12px;color:var(--ink)}
+.auth-wrap .app-field input{font-size:14px;min-height:52px}
+.password-input-wrap{display:flex;align-items:stretch;position:relative}
+.password-input-wrap input{min-width:0;flex:1;padding-right:76px!important}
+.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--wine);font-size:12px;font-weight:700;padding:10px;cursor:pointer}
+.password-toggle:focus-visible,.forgot-password:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.field-hint{font-size:11px;line-height:1.55;color:var(--muted);font-weight:400}
+.auth-wrap .btn{width:100%}
+.auth-divider{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:11px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:var(--line);flex:1}
+.forgot-password{justify-self:end;margin-top:-5px;font-size:12px}
+.auth-wrap .form-note{margin:0}
+.auth-wrap .app-field input:focus-visible{outline:2px solid rgba(255,108,72,.24);outline-offset:1px;border-color:var(--coral)}
+@media(max-width:600px){.auth-wrap .workbench{padding:24px 20px}.auth-progress{font-size:9px}.auth-wrap .btn{min-height:50px}}
+
 </style>
 </head>
 <body>
