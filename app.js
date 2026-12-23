@@ -276,7 +276,7 @@ async function applicationKitPage(){
   document.querySelectorAll('.kit-tab').forEach(b=>{const isActive=b.dataset.draft===activeDraft;b.classList.toggle('active',isActive);b.setAttribute('aria-selected',String(isActive));});
   const email=String(formValues().recipient_email||'').trim();
   const open=document.querySelector('#kit-open-email');
-  if(draft.subject&&activeDraft!=='coverLetter'&&activeDraft!=='aiPrompt'&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+  if(draft.subject&&activeDraft!=='coverLetter'&&activeDraft!=='aiPrompt'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
    open.href='mailto:'+email+'?subject='+encodeURIComponent(draft.subject)+'&body='+encodeURIComponent(draft.body);
    open.hidden=false;
   }else open.hidden=true;
