@@ -48,7 +48,7 @@ export function buildApplicationDrafts({ student = {}, target = {}, form = {}, n
   const applicationBody = 'Dear ' + contact + ',\n\n' +
     'I am writing to apply for the ' + role + ' opportunity at ' + organisation + '. I am a ' + level + ' student of ' + course + ' at ' + institution + ', and my required training period is ' + trainingPeriod + '.\n\n' +
     'I am interested in this opportunity because ' + interest + '. I can bring a willingness to learn and the following relevant skills: ' + skills + '. I have practised these through ' + evidence + '.\n\n' +
-    'My CV and relevant school documentation are attached for your review. Please let me know if you need any additional information or if there are further steps I should complete.' +
+    'I can provide my CV and relevant school documentation for your review. Please let me know if you need any additional information or if there are further steps I should complete.' +
     (portfolio ? '\n\nPortfolio / project link: ' + portfolio : '') +
     '\n\n' + signature;
 
