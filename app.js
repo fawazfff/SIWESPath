@@ -203,7 +203,7 @@ async function handlePasswordReset(e){
  e.preventDefault();const form=e.currentTarget,feedback=document.querySelector('#reset-feedback'),button=form.querySelector('button[type="submit"]'),password=String(new FormData(form).get('password')||'');
  if(password.length<8){if(feedback)feedback.innerHTML=msg('Use a password with at least 8 characters.',true);return;}
  button.disabled=true;button.textContent='Saving…';
- try{const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('This reset link has expired or has already been used. Request a new one from the sign-in page.');const {error}=await supabase.auth.updateUser({password});if(error)throw error;if(feedback)feedback.innerHTML=msg('Your password has been updated. You can now sign in with it.');setTimeout(()=>{history.replaceState({},'','/sign-in');runRoute('/sign-in');},1200);}
+ try{const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('This reset link has expired or has already been used. Request a new one from the sign-in page.');const {error}=await supabase.auth.updateUser({password});if(error)throw error;if(feedback)feedback.innerHTML=msg('Your password has been updated. You are signed in.');setTimeout(()=>{history.replaceState({},'','/');runRoute('/');},900);}
  catch(error){if(feedback)feedback.innerHTML=msg(error.message||'Could not update your password. Request a new reset link and try again.',true);}
  finally{button.disabled=false;button.textContent='Save new password ↗';}
 }
