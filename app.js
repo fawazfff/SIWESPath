@@ -461,10 +461,11 @@ async function runRoute(path){
 document.addEventListener('click',async e=>{
  if(e.target.closest('#google-signin')){e.preventDefault();e.stopImmediatePropagation();startGoogleSignIn();return;}
  const a=e.target.closest('a[data-link]');if(!a)return;
- const path=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';
+ const destination=new URL(a.href,location.origin);
+ const path=destination.pathname.replace(/\/$/,'')||'/';
  if(!routes[path])return;
  e.preventDefault();e.stopImmediatePropagation();
- history.pushState({},'',path);await runRoute(path);window.scrollTo({top:0,behavior:'instant'});
+ history.pushState({},'',destination.pathname+destination.search+destination.hash);await runRoute(path);window.scrollTo({top:0,behavior:'instant'});
 },true);
 
 window.addEventListener('popstate',()=>runRoute(location.pathname));
