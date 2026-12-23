@@ -118,3 +118,8 @@ Read [docs/performance-engineering-notes.md](docs/performance-engineering-notes.
 The project includes a second engineering guide based on 20 articles from Meta, Instagram, Discord, Slack, Shopify, Airbnb, Pinterest and Google SRE. It documents patterns that fit SIWESPath, the changes made for safe retries and bounded AI work, and the infrastructure that is deliberately not being added prematurely.
 
 Read [docs/scale-engineering-playbook.md](docs/scale-engineering-playbook.md).
+
+
+## Product research and opportunity automation
+
+- [50-source product and engineering research](docs/product-research-and-roadmap.md): search, matching, job-feed APIs, automation, trust, accessibility and the roadmap.
