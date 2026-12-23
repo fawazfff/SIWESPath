@@ -20,11 +20,12 @@ test('placements and employer listings use bounded keyset pagination', () => {
   const employers = app.slice(app.indexOf('async function employerDirectory(){'), app.indexOf('const routes={'));
   const eligibility = app.slice(app.indexOf('async function eligibilityPage(){'), app.indexOf('async function reportPage(){'));
 
-  assert.match(placements, /\.limit\(PAGE_SIZE\)/);
-  assert.match(placements, /created_at\.lt\./);
-  assert.match(placements, /organisation\.gt\./);
-  assert.match(placements, /\.gt\('id'/);
-  assert.match(placements, /nullsFirst:false/);
+  assert.match(placements, /search_siwes_placements/);
+  assert.match(placements, /search_siwes_employers/);
+  assert.match(placements, /p_limit:PAGE_SIZE/);
+  assert.match(placements, /p_offset:page\*PAGE_SIZE/);
+  assert.match(placements, /discovery-next/);
+  assert.match(placements, /discovery-prev/);
   assert.doesNotMatch(placements, /\.range\(/);
 
   assert.match(employers, /\.limit\(PAGE_SIZE\)/);

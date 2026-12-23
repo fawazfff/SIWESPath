@@ -18,6 +18,8 @@ jobs:
         run: node --check --input-type=module < app.js
       - name: Check date helpers
         run: node --check date-utils.mjs
+      - name: Check opportunity matching helpers
+        run: node --check opportunity-utils.mjs
       - name: Test application date and placement helpers
         run: node --test tests/*.test.mjs
       - name: Check Netlify Gemini function
