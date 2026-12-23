@@ -578,6 +578,7 @@ async function employerDirectory(){
  '/placements':placements,
  '/employers':()=>{history.replaceState({},'','/placements');return placements();},
  '/applications':applicationsPage,
+ '/admin/opportunities':adminOpportunitiesPage,
  '/application-kit':applicationKitPage,
  '/logbook':logbookPage,
  '/eligibility':eligibilityPage,
