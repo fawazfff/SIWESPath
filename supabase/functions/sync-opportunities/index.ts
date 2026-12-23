@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const PUBLIC = Deno.env.get("SUPABASE_ANON_KEY") ?? SERVICE;
 const LIMIT = 1000;
@@ -67,7 +67,7 @@ async function db(path: string, init: RequestInit = {}) {
   h.set("apikey", SERVICE);
   h.set("Authorization", "Bearer " + SERVICE);
   h.set("Content-Type", h.get("Content-Type") || "application/json");
-  return await fetch(URL + "/rest/v1/" + path, {
+  return await fetch(SUPABASE_URL + "/rest/v1/" + path, {
     ...init,
     headers: h,
     signal: init.signal || AbortSignal.timeout(TIMEOUT)
@@ -434,14 +434,14 @@ async function review(placementId: string, decision: string) {
 async function verifyAdmin(req: Request) {
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return false;
-  const userResponse = await fetch(URL + "/auth/v1/user", {
+  const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
     headers: { apikey: PUBLIC, Authorization: auth },
     signal: AbortSignal.timeout(8000)
   });
   if (!userResponse.ok) return false;
   const user = await userResponse.json().catch(() => null);
   if (!user?.id) return false;
-  const r = await fetch(URL + "/rest/v1/app_admins?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/app_admins?select=user_id&user_id=eq." + encodeURIComponent(user.id) + "&limit=1", {
     headers: { apikey: PUBLIC, Authorization: auth },
     signal: AbortSignal.timeout(8000)
   });
@@ -463,7 +463,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: CORS });
   if (req.method !== "POST") return response(405, { error: "Method not allowed." }, origin);
-  if (!URL || !SERVICE) return response(503, { error: "Opportunity sync is not configured." }, origin);
+  if (!SUPABASE_URL || !SERVICE) return response(503, { error: "Opportunity sync is not configured." }, origin);
 
   let body: any;
   try { body = await req.json(); } catch { return response(400, { error: "Expected JSON." }, origin); }
