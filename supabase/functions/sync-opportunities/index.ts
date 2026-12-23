@@ -287,29 +287,51 @@ async function sourceJobs(source: Source): Promise<{ jobs: Job[]; complete: bool
   return { jobs: result, complete };
 }
 
-async function notifySavedSearches(job: Job, placementId: string) {
-  const searches = await rows<any>("saved_searches?select=id,user_id,name,query_text,state,course&alerts_enabled=eq.true&limit=1000");
+function savedSearchMatches(search: any, job: Job) {
+  const q = String(search.query_text || "").trim().toLowerCase();
+  const state = String(search.state || "").trim().toLowerCase();
+  const course = String(search.course || "").trim().toLowerCase();
   const text = [job.organisation, job.role_title, job.field, job.description].join(" ").toLowerCase();
-  const sent = new Set<string>();
-  for (const s of searches) {
-    const q = String(s.query_text || "").trim().toLowerCase();
-    const state = String(s.state || "").trim().toLowerCase();
-    const course = String(s.course || "").trim().toLowerCase();
-    if (q && !text.includes(q)) continue;
-    if (state && !job.state.toLowerCase().includes(state)) continue;
-    if (course && !text.includes(course)) continue;
-    if (sent.has(s.user_id)) continue;
-    sent.add(s.user_id);
-    await post("notifications?on_conflict=user_id,placement_id", {
-      user_id: s.user_id,
-      notification_type: "opportunity",
-      title: "A new opportunity matches your saved search",
-      message: job.organisation + " · " + job.role_title + " · " + job.state,
-      href: "/placements?search=" + encodeURIComponent(job.organisation),
-      placement_id: placementId,
-      saved_search_id: s.id
-    }, "resolution=ignore-duplicates,return=minimal");
+  if (q && !text.includes(q)) return false;
+  if (state && !job.state.toLowerCase().includes(state)) return false;
+  if (course && !text.includes(course)) return false;
+  return true;
+}
+
+async function notifyMany(jobs: Array<{ job: Job; placementId: string }>, searches: any[]) {
+  const notifications: any[] = [];
+  for (const entry of jobs) {
+    const matched = new Set<string>();
+    for (const search of searches) {
+      if (!matched.has(search.user_id) && savedSearchMatches(search, entry.job)) {
+        matched.add(search.user_id);
+        notifications.push({
+          user_id: search.user_id,
+          notification_type: "opportunity",
+          title: "A new opportunity matches your saved search",
+          message: entry.job.organisation + " · " + entry.job.role_title + " · " + entry.job.state,
+          href: "/placements?search=" + encodeURIComponent(entry.job.organisation),
+          placement_id: entry.placementId,
+          saved_search_id: search.id
+        });
+      }
+    }
   }
+  for (let i = 0; i < notifications.length; i += 100) {
+    await post(
+      "notifications?on_conflict=user_id,placement_id",
+      notifications.slice(i, i + 100),
+      "resolution=ignore-duplicates,return=minimal"
+    );
+  }
+  return notifications.length;
+}
+
+async function notifySavedSearches(job: Job, placementId: string) {
+  const searches = await rows<any>(
+    "saved_searches?select=id,user_id,name,query_text,state,course&alerts_enabled=eq.true&limit=1000"
+  );
+  return await notifyMany([{ job, placementId }], searches);
 }
 
 async function runSource(source: Source, trigger: string) {
@@ -321,72 +343,126 @@ async function runSource(source: Source, trigger: string) {
   let fetched = 0, inserted = 0, updated = 0, skipped = 0, expired = 0;
   try {
     if (!source.authorized_to_republish) throw new Error("This source is paused until SIWESPath has permission to republish its listings.");
-    const { jobs, complete } = await sourceJobs(source);
+    const result = await sourceJobs(source);
+    const jobs = result.jobs;
+    const complete = result.complete;
     fetched = jobs.length;
+    const now = new Date().toISOString();
+    const savedSearches = await rows<any>(
+      "saved_searches?select=id,user_id,name,query_text,state,course&alerts_enabled=eq.true&limit=1000"
+    );
+    const oldRows = await rows<any>(
+      "placements?select=id,external_id,listing_status,missing_runs&source_id=eq." +
+      encodeURIComponent(source.id) + "&auto_imported=eq.true&limit=1000"
+    );
+    const oldByExternal = new Map<string, any>();
+    for (const old of oldRows) if (old.external_id) oldByExternal.set(old.external_id, old);
+    const newPublished: Array<{ job: Job; placementId: string }> = [];
     const seen = new Set<string>();
-    for (const job of jobs) {
-      seen.add(job.external_id);
-      const query = new URLSearchParams({
-        select: "id,listing_status",
-        source_id: "eq." + source.id,
-        external_id: "eq." + job.external_id,
-        limit: "1"
+
+    for (let i = 0; i < jobs.length; i += 50) {
+      const batch = jobs.slice(i, i + 50);
+      const payload = batch.map(job => {
+        seen.add(job.external_id);
+        return {
+          organisation: job.organisation,
+          role_title: job.role_title,
+          field: job.field,
+          state: job.state,
+          description: job.description,
+          source_url: job.source_url,
+          application_url: job.application_url,
+          source_published_at: job.source_published_at,
+          deadline: job.deadline,
+          source_id: source.id,
+          external_id: job.external_id,
+          last_seen_at: now,
+          missing_runs: 0,
+          auto_imported: true,
+          seeded: true,
+          source_type: source.source_type + " public feed",
+          last_checked_at: now,
+          availability_status: "check_availability"
+        };
       });
-      const old = (await rows<any>("placements?" + query.toString()))[0];
-      const now = new Date().toISOString();
-      const data: Record<string, unknown> = {
-        organisation: job.organisation, role_title: job.role_title, field: job.field,
-        state: job.state, description: job.description, source_url: job.source_url,
-        application_url: job.application_url, source_published_at: job.source_published_at,
-        deadline: job.deadline, source_id: source.id, external_id: job.external_id,
-        last_seen_at: now, missing_runs: 0, auto_imported: true,
-        seeded: true, source_type: source.source_type + " public feed",
-        last_checked_at: now, availability_status: "check_availability"
-      };
-      if (!old) {
-        data.listing_status = source.auto_publish ? "open" : "needs_review";
-        data.verified = source.auto_publish;
-        const created = await post("placements", data, "return=representation");
-        const rowsCreated = await created.json();
-        inserted++;
-        if (source.auto_publish && rowsCreated?.[0]?.id) {
-          await notifySavedSearches(job, rowsCreated[0].id);
+      const upsertResponse = await db(
+        "placements?on_conflict=source_id,external_id",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify(payload)
         }
-      } else if (!["rejected", "expired"].includes(old.listing_status)) {
-        await patch("placements?id=eq." + encodeURIComponent(old.id), data);
-        updated++;
-      } else {
-        await patch("placements?id=eq." + encodeURIComponent(old.id), { last_seen_at: now, missing_runs: 0 });
-        skipped++;
-      }
-    }
-    if (complete) {
-      const current = await rows<any>(
-        "placements?select=id,external_id,missing_runs&source_id=eq." + source.id +
-        "&auto_imported=eq.true&listing_status=in.(open,needs_review)&limit=1000"
       );
-      for (const old of current) {
-        if (!old.external_id || seen.has(old.external_id)) continue;
-        const misses = Number(old.missing_runs || 0) + 1;
-        if (misses >= 2) {
-          await patch("placements?id=eq." + encodeURIComponent(old.id), {
-            missing_runs: misses, listing_status: "expired", availability_status: "closed", last_checked_at: new Date().toISOString()
+      if (!upsertResponse.ok) {
+        skipped += batch.length;
+        continue;
+      }
+      const upserted = await upsertResponse.json().catch(() => []);
+      const newItems = batch.filter(job => !oldByExternal.has(job.external_id));
+      updated += batch.length - newItems.length;
+      inserted += newItems.length;
+      if (source.auto_publish && newItems.length) {
+        const insertedIds = (upserted || [])
+          .filter((row: any) => newItems.some(job => job.external_id === row.external_id))
+          .map((row: any) => row.id)
+          .filter(Boolean);
+        for (let j = 0; j < insertedIds.length; j += 100) {
+          const ids = insertedIds.slice(j, j + 100);
+          await patch("placements?id=in.(" + ids.map(encodeURIComponent).join(",") + ")", {
+            listing_status: "open",
+            verified: true,
+            availability_status: "check_availability",
+            last_checked_at: now
           });
-          expired++;
-        } else {
-          await patch("placements?id=eq." + encodeURIComponent(old.id), { missing_runs: misses, last_checked_at: new Date().toISOString() });
+        }
+        for (const row of upserted || []) {
+          const job = newItems.find(x => x.external_id === row.external_id);
+          if (job && row.id) newPublished.push({ job, placementId: row.id });
         }
       }
     }
+
+    if (newPublished.length && savedSearches.length) {
+      await notifyMany(newPublished, savedSearches);
+    }
+
+    if (complete) {
+      const missingRows = oldRows.filter(old =>
+        old.external_id &&
+        !seen.has(old.external_id) &&
+        ["open", "needs_review"].includes(old.listing_status)
+      );
+      const firstMiss: string[] = [], expiredIds: string[] = [];
+      for (const old of missingRows) {
+        const misses = Number(old.missing_runs || 0) + 1;
+        if (misses >= 2) expiredIds.push(old.id);
+        else firstMiss.push(old.id);
+      }
+      for (let i = 0; i < firstMiss.length; i += 100) {
+        const ids = firstMiss.slice(i, i + 100);
+        await patch("placements?id=in.(" + ids.map(encodeURIComponent).join(",") + ")", {
+          missing_runs: 1, last_checked_at: now
+        });
+      }
+      for (let i = 0; i < expiredIds.length; i += 100) {
+        const ids = expiredIds.slice(i, i + 100);
+        await patch("placements?id=in.(" + ids.map(encodeURIComponent).join(",") + ")", {
+          missing_runs: 2, listing_status: "expired", availability_status: "closed", last_checked_at: now
+        });
+      }
+      expired = expiredIds.length;
+    }
+
     await patch("opportunity_sources?id=eq." + encodeURIComponent(source.id), {
-      last_synced_at: new Date().toISOString(),
+      last_synced_at: now,
       last_sync_status: "success",
       last_sync_message: fetched + " matching roles; " + inserted + " new; " + updated + " refreshed; " + skipped + " skipped."
     });
     await patch("opportunity_ingestion_runs?id=eq." + encodeURIComponent(runId), {
-      completed_at: new Date().toISOString(), status: skipped ? "partial" : "success",
+      completed_at: now, status: skipped ? "partial" : "success",
       fetched_count: fetched, inserted_count: inserted, updated_count: updated,
-      skipped_count: skipped, expired_count: expired, details: { trigger, complete_snapshot: complete }
+      skipped_count: skipped, expired_count: expired,
+      details: { trigger, complete_snapshot: complete, auto_published: source.auto_publish && inserted }
     });
     return { source: source.name, status: skipped ? "partial" : "success", fetched, inserted, updated, skipped, expired };
   } catch (error) {
@@ -409,7 +485,7 @@ async function review(placementId: string, decision: string) {
   if (!/^[0-9a-f-]{36}$/i.test(placementId) || !["approve", "reject", "close"].includes(decision)) {
     throw new Error("Invalid review request.");
   }
-  const item = (await rows<any>("placements?select=id,organisation,role_title,listing_status&id=eq." + placementId + "&limit=1"))[0];
+  const item = (await rows<any>("placements?select=id,organisation,role_title,state,field,description,listing_status&id=eq." + placementId + "&limit=1"))[0];
   if (!item) throw new Error("Placement not found.");
   const now = new Date().toISOString();
   if (decision === "approve") {
@@ -418,7 +494,7 @@ async function review(placementId: string, decision: string) {
     });
     const job: Job = {
       external_id: "", organisation: item.organisation, role_title: item.role_title || "SIWES opportunity",
-      field: null, state: "", description: "", source_url: "", application_url: "",
+      field: item.field || null, state: item.state || "", description: item.description || "", source_url: "", application_url: "",
       source_published_at: null, deadline: null
     };
     await notifySavedSearches(job, item.id);
