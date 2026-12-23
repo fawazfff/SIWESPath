@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { NIGERIAN_STATES, normalizePlacementState, getPlacementLocationState, getPublicPlacementStatus, getMinimumDurationMonths } from './placement-utils.mjs';
 import { localDateKey, getWeekStartDateKey } from './date-utils.mjs';
 import { buildApplicationDrafts } from './application-writing.mjs';
+import { rankOpportunities, getOpportunityMatchReasons } from './opportunity-utils.mjs';
 
 const supabase = createClient('https://ujeyybdabqudzgvjbpiv.supabase.co', 'sb_publishable_v84EX2-GWRA35mL367rY_A_LHFGJ59M');
 const app = document.querySelector('#app');
@@ -37,73 +38,119 @@ function render(html){
 }
 async function placements(){
  const PAGE_SIZE=25;
- let data=[],directoryData=[],placementCursor=null,directoryCursor=null;
- let hasMorePlacements=true,hasMoreDirectory=true,loadingMore=false,loadError='';
- render(shell('Placements','Find a place to complete your SIWES.','Explore published opportunities and organisations you can contact, all in one place. Check each listing before applying.','<div class="listing-tools"><input id="placement-search" placeholder="Search company, field or role" aria-label="Search placements"><select id="placement-state" aria-label="Filter by state"><option value="">All 36 states + FCT</option>'+NIGERIAN_STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('')+'</select></div><div id="placement-results"><p>Loading opportunities…</p></div><div class="placement-contribute"><button id="show-placement-form" class="text-link" type="button">Know a SIWES opening? Suggest a listing ↗</button><div id="placement-form-host"></div></div>'));
+ const user=await userNow();
+ const profile=user?await getStudentProfile(user.id):{};
+ const params=new URLSearchParams(location.search);
+ let search=params.get('search')||'',state=params.get('state')||'',course=params.get('course')||profile.course_of_study||'';
+ let page=0,placementCount=0,employerCount=0,loading=false,requestVersion=0;
+ let placementsData=[],employersData=[];
+ const stateOptions=NIGERIAN_STATES.map(x=>'<option value="'+esc(x)+'" '+(state===x?'selected':'')+'>'+esc(x)+'</option>').join('');
+ const body='<div class="discovery-toolbar"><form id="discovery-search" class="discovery-search-form"><label class="app-field"><span>Search roles, employers or skills</span><input id="discovery-query" type="search" placeholder="e.g. software engineering, Lagos, networking" value="'+esc(search)+'"></label><label class="app-field"><span>Location</span><select id="discovery-state"><option value="">All locations</option>'+stateOptions+'</select></label><label class="app-field"><span>Course or discipline</span><input id="discovery-course" value="'+esc(course)+'" placeholder="e.g. Computer Science"></label><div class="discovery-search-actions"><button class="btn coral" type="submit">Search opportunities ↗</button><button class="btn light" id="save-search" type="button" '+(!user?'disabled title="Sign in to save searches"':'')+'>Save search</button></div></form></div><div id="discovery-status" class="form-note" aria-live="polite">Search across the full directory, not only the records currently on screen.</div><div id="placement-results"><p>Searching opportunities…</p></div><div class="placement-contribute"><button id="show-placement-form" class="text-link" type="button">Know a SIWES opening? Suggest a listing ↗</button><div id="placement-form-host"></div></div>';
+ render(shell('Placements','Find a place to complete your SIWES.','Search published opportunities and organisations across Nigeria. Filter by location and course, save searches and prepare applications.',body));
  const host=document.querySelector('#placement-results');
- const [{data:initialPlacements,error},{data:initialDirectory,error:directoryError}]=await Promise.all([
-  supabase.from('placements').select('id,created_at,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']).order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE),
-  supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url').order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE)
- ]);
- if(error||directoryError){host.innerHTML=msg('Could not load the discovery directory. Please refresh and try again.',true);console.error('SIWESPath discovery query failed:',error||directoryError);return;}
- data=initialPlacements||[];directoryData=initialDirectory||[];
- placementCursor=data[data.length-1]||null;directoryCursor=directoryData[directoryData.length-1]||null;
- hasMorePlacements=data.length===PAGE_SIZE;hasMoreDirectory=directoryData.length===PAGE_SIZE;
+ const value=id=>String(document.getElementById(id)?.value||'').trim();
  const hasContact=p=>Boolean((p.application_url&&safeUrl(p.application_url))||(p.company_url&&safeUrl(p.company_url))||(p.employer_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.employer_email.trim()))||(p.itf_contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.itf_contact_email.trim()))||(p.employer_phone&&p.employer_phone.replace(/[^+0-9]/g,'').length>=7));
  const renderOpportunity=p=>{
   const status=getPublicPlacementStatus(p);
+  if(!status)return '';
+  const reasons=getOpportunityMatchReasons(profile,p);
   let actions=status.key==='confirmed'?'<span class="placement-verification verified">'+esc(status.label)+'</span>':'<span class="placement-verification unverified">'+esc(status.label)+'</span>';
   actions+=(p.application_url&&safeUrl(p.application_url)?'<a class="text-link" href="'+esc(safeUrl(p.application_url))+'" target="_blank" rel="noopener noreferrer">'+(p.application_url.startsWith('mailto:')?'Email / apply ↗':'Apply / programme details ↗')+'</a>':'');
+  actions+=(p.source_url&&safeUrl(p.source_url)?'<a class="text-link" href="'+esc(safeUrl(p.source_url))+'" target="_blank" rel="noopener noreferrer">Original listing ↗</a>':'');
   actions+=(p.company_url&&safeUrl(p.company_url)?'<a class="text-link" href="'+esc(safeUrl(p.company_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'');
   actions+=(p.employer_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.employer_email.trim())?'<a class="text-link" href="mailto:'+esc(p.employer_email.trim())+'?subject='+encodeURIComponent('SIWES / Industrial Training enquiry')+'">Employer email ↗</a>':'');
-  actions+=(p.itf_contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.itf_contact_email.trim())?'<a class="text-link" href="mailto:'+esc(p.itf_contact_email.trim())+'?subject='+encodeURIComponent('SIWES placement enquiry')+'">ITF contact email ↗</a>':'');
   actions+=(p.employer_phone&&p.employer_phone.replace(/[^+0-9]/g,'').length>=7?'<a class="text-link" href="tel:'+esc(p.employer_phone.replace(/[^+0-9]/g,''))+'">Call employer ↗</a>':'');
-  actions+='<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(p.organisation)+'&role='+encodeURIComponent(p.role_title||'SIWES placement')+'" data-link>Prepare application ↗</a>';actions+='<button class="btn light save-placement" data-id="'+esc(p.id)+'" type="button">Save to applications</button>';
-  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(p.field||'Field not stated')+'</span></div><h2>'+esc(p.organisation)+'</h2><h3>'+esc(p.role_title||'SIWES opportunity')+'</h3><p>'+esc(p.description||'No description supplied.')+'</p>'+(p.eligibility_criteria?'<p class="placement-criteria"><b>Requirements and conditions:</b> '+esc(p.eligibility_criteria)+'</p>':'')+(p.privacy_notice?'<aside class="placement-privacy"><b>Before you apply:</b> '+esc(p.privacy_notice)+' '+(p.privacy_url&&safeUrl(p.privacy_url)?'<a class="text-link" href="'+esc(safeUrl(p.privacy_url))+'" target="_blank" rel="noopener noreferrer">Read privacy policy ↗</a>':'')+'</aside>':'')+'<div class="placement-details"><span><b>State:</b> '+esc(p.state||'Not stated by source')+'</span><span>Deadline: '+fmt(p.deadline)+'</span></div><div class="placement-actions">'+(p.verified?'<span class="placement-verification verified">Source reviewed</span>':'<span class="placement-verification unverified">Source not reviewed</span>')+actions+'</div></article>';
+  actions+='<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(p.organisation)+'&role='+encodeURIComponent(p.role_title||'SIWES placement')+'" data-link>Prepare application ↗</a>';
+  actions+='<button class="btn light save-placement" data-id="'+esc(p.id)+'" type="button">Save to applications</button>';
+  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(p.field||'Field not stated')+'</span><span>'+(p.auto_imported?'Public employer feed':'Employer / student listing')+'</span></div><h2>'+esc(p.organisation)+'</h2><h3>'+esc(p.role_title||'SIWES opportunity')+'</h3><p>'+esc(p.description||'No description supplied.')+'</p>'+(p.eligibility_criteria?'<p class="placement-criteria"><b>Requirements:</b> '+esc(p.eligibility_criteria)+'</p>':'')+(reasons.length?'<p class="placement-match-reasons"><b>Why it may fit:</b> '+esc(reasons.join(' · '))+'</p>':'')+'<div class="placement-details"><span><b>State:</b> '+esc(p.state||'Not stated')+'</span><span><b>Deadline:</b> '+fmt(p.deadline)+'</span><span><b>Published:</b> '+fmt((p.source_published_at||'').slice(0,10))+'</span></div><div class="placement-actions">'+(p.verified?'<span class="placement-verification verified">Source reviewed</span>':'<span class="placement-verification unverified">Source not reviewed</span>')+actions+'</div>'+(p.last_checked_at?'<small>Last checked '+fmt(String(p.last_checked_at).slice(0,10))+'</small>':'')+'</article>';
  };
  const renderEmployer=x=>{
-  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(x.business_line||'Employer directory')+'</span><span>'+esc(x.source_type||'ITF employer record')+'</span></div><h2>'+esc(x.organisation)+'</h2><p>'+esc(x.address||'Address not listed by source')+'</p><div class="placement-details"><span><b>State:</b> '+esc(getPlacementLocationState(x)==='Location not stated'?'Not stated by source':getPlacementLocationState(x))+'</span><span><b>ITF area office:</b> '+esc(x.area_office||'Not stated')+'</span></div>'+(x.courses?'<p class="placement-criteria"><b>Courses:</b> '+esc(x.courses)+'</p>':'')+(x.students_requested?'<p>Students requested: '+esc(x.students_requested)+'</p>':'')+'<div class="placement-actions">'+(x.application_url&&safeUrl(x.application_url)?'<a class="text-link" href="'+esc(safeUrl(x.application_url))+'" target="_blank" rel="noopener noreferrer">Application / programme details ↗</a>':'')+(x.official_url&&safeUrl(x.official_url)&&x.official_url!==x.application_url?'<a class="text-link" href="'+esc(safeUrl(x.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(x.contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contact_email)?'<a class="text-link" href="mailto:'+esc(x.contact_email)+'?subject='+encodeURIComponent('SIWES placement enquiry')+'">Email organisation ↗</a>':'')+(x.contact_phone&&/^[+0-9()\\-\s]{7,24}$/.test(x.contact_phone)?'<a class="text-link" href="tel:'+esc(x.contact_phone.replace(/[^+0-9]/g,''))+'">Call organisation ↗</a>':'')+'<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(x.organisation)+'" data-link>Draft an enquiry ↗</a>'+'</div></article>';
+  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(x.business_line||'Employer directory')+'</span><span>'+esc(x.source_type||'Employer directory')+'</span></div><h2>'+esc(x.organisation)+'</h2><p>'+esc(x.address||'Address not listed by source')+'</p><div class="placement-details"><span><b>State:</b> '+esc(x.state||getPlacementLocationState(x))+'</span><span><b>ITF area office:</b> '+esc(x.area_office||'Not stated')+'</span></div>'+(x.courses?'<p class="placement-criteria"><b>Courses:</b> '+esc(x.courses)+'</p>':'')+(x.students_requested?'<p>Students requested: '+esc(x.students_requested)+'</p>':'')+'<div class="placement-actions">'+(x.application_url&&safeUrl(x.application_url)?'<a class="text-link" href="'+esc(safeUrl(x.application_url))+'" target="_blank" rel="noopener noreferrer">Application / programme details ↗</a>':'')+(x.official_url&&safeUrl(x.official_url)&&x.official_url!==x.application_url?'<a class="text-link" href="'+esc(safeUrl(x.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(x.contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contact_email)?'<a class="text-link" href="mailto:'+esc(x.contact_email)+'?subject='+encodeURIComponent('SIWES placement enquiry')+'">Email organisation ↗</a>':'')+(x.contact_phone&&/^[+0-9()\\-\s]{7,24}$/.test(x.contact_phone)?'<a class="text-link" href="tel:'+esc(x.contact_phone.replace(/[^+0-9]/g,''))+'">Call organisation ↗</a>':'')+'<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(x.organisation)+'" data-link>Draft an enquiry ↗</a>'+'</div></article>';
  };
  const paint=()=>{
-  const term=document.querySelector('#placement-search').value.trim().toLowerCase(),state=document.querySelector('#placement-state').value;
-  const rows=data.filter(p=>getPublicPlacementStatus(p)&&hasContact(p)&&(!term||[p.organisation,p.role_title,p.field,p.description,p.eligibility_criteria,p.business_line].join(' ').toLowerCase().includes(term))&&(!state||normalizePlacementState(p.state)===state));
-  const employerRows=directoryData.filter(x=>Boolean((x.application_url&&safeUrl(x.application_url))||(x.official_url&&safeUrl(x.official_url))||(x.contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contact_email.trim()))||(x.contact_phone&&x.contact_phone.replace(/[^+0-9]/g,'').length>=7))&&(!term||[x.organisation,x.address,x.business_line,x.courses,x.area_office,x.state,x.source_type].join(' ').toLowerCase().includes(term))&&(!state||getPlacementLocationState(x)===state));
-  const opportunityHtml=rows.length?'<div class="placement-list">'+rows.map(renderOpportunity).join('')+'</div>':'<div class="empty-state"><b>No matching placements in the records loaded.</b><p>Load more records or try another search or state.</p></div>';
-  const directoryHtml=employerRows.length?'<div class="placement-list">'+employerRows.map(renderEmployer).join('')+'</div>':'<div class="empty-state"><b>No matching employer records in the records loaded.</b><p>Load more records or try another search or state.</p></div>';
-  const note='<p class="form-note" role="status" aria-live="polite">Loaded '+data.length+' opportunities and '+directoryData.length+' employer records. Search and filters apply to loaded records. Load more to search further.</p>';
-  const more=(hasMorePlacements||hasMoreDirectory)?'<div class="directory-pagination"><button id="load-more-placement-records" class="btn light" type="button" '+(loadingMore?'disabled':'')+'>'+(loadingMore?'Loading more records…':'Load more records')+'</button><span class="form-note">More records are fetched only when requested.</span></div>':'<p class="form-note">You have reached the end of the available records.</p>';
-  host.innerHTML='<section class="discovery-section"><h2>Published opportunities</h2><p class="form-note">These are specific SIWES openings or programmes. Check the availability label and confirm directly with the organisation before applying.</p>'+opportunityHtml+'</section><section class="discovery-section"><h2>Organisations to contact</h2><p class="form-note">These organisations and ITF contacts may help you find a placement. A directory record is not a confirmed vacancy, so contact the organisation to ask about SIWES opportunities.</p>'+directoryHtml+'</section>'+note+more+(loadError?msg(loadError,true):'');
+  const rows=placementsData.filter(hasContact);
+  const ranked=rankOpportunities(profile,rows);
+  const sorted=ranked.map(x=>x.opportunity);
+  const opportunityHtml=sorted.length?'<div class="placement-list">'+sorted.map(renderOpportunity).join('')+'</div>':'<div class="empty-state"><b>No matching published opportunities found.</b><p>Try a broader search or select another state or course. Employer leads appear below.</p></div>';
+  const directoryHtml=employersData.length?'<div class="placement-list">'+employersData.map(renderEmployer).join('')+'</div>':'<div class="empty-state"><b>No matching organisation records found.</b><p>Try another search term or location.</p></div>';
+  const start=page*PAGE_SIZE+1,end=Math.min((page+1)*PAGE_SIZE,Math.max(placementCount,employerCount));
+  const pages=Math.max(1,Math.ceil(Math.max(placementCount,employerCount)/PAGE_SIZE));
+  const pagination='<div class="directory-pagination"><span class="form-note">Page '+(page+1)+' of '+pages+' · '+placementCount+' opportunities · '+employerCount+' employer leads</span><div><button id="discovery-prev" class="btn light" type="button" '+(page===0?'disabled':'')+'>Previous</button> <button id="discovery-next" class="btn light" type="button" '+((page+1)*PAGE_SIZE>=Math.max(placementCount,employerCount)?'disabled':'')+'>Next</button></div></div>';
+  host.innerHTML='<section class="discovery-section"><h2>Published opportunities</h2><p class="form-note">Specific roles and programmes with an application route. Availability labels show whether the employer has confirmed an opening.</p>'+opportunityHtml+'</section><section class="discovery-section"><h2>Organisations to contact</h2><p class="form-note">Employers and ITF directory leads. A directory entry is not a confirmed vacancy.</p>'+directoryHtml+'</section>'+pagination;
  };
- async function loadMore(){
-  if(loadingMore||(!hasMorePlacements&&!hasMoreDirectory))return;
-  loadingMore=true;loadError='';paint();
+ async function runSearch(reset=true){
+  if(loading)return;
+  if(reset)page=0;
+  loading=true;
+  const current=++requestVersion;
+  const q=value('discovery-query'),st=value('discovery-state'),cr=value('discovery-course');
+  document.getElementById('discovery-status').textContent='Searching the full opportunity and employer directories…';
+  host.innerHTML='<p>Loading search results…</p>';
   try{
-   let placementQuery=supabase.from('placements').select('id,created_at,organisation,role_title,field,state,description,eligibility_criteria,source_url,deadline,verified,listing_status,availability_status,last_checked_at,application_url,company_url,employer_email,employer_phone,itf_contact_email,itf_area_office,business_line,privacy_url,privacy_notice').eq('listing_status','open').in('availability_status',['open','check_availability']);
-   if(placementCursor){
-    if(placementCursor.created_at){
-     const created=pgFilterValue(placementCursor.created_at);
-     placementQuery=placementQuery.or('created_at.lt.'+created+',and(created_at.eq.'+created+',id.gt.'+pgFilterValue(placementCursor.id)+'),created_at.is.null');
-    }else{
-     placementQuery=placementQuery.is('created_at',null).gt('id',placementCursor.id);
-    }
-   }
-   const placementRequest=hasMorePlacements?placementQuery.order('created_at',{ascending:false,nullsFirst:false}).order('id',{ascending:true}).limit(PAGE_SIZE):Promise.resolve({data:[],error:null});
-   let directoryQuery=supabase.from('itf_employer_directory').select('id,organisation,address,state,contact_phone,contact_email,area_office,business_line,students_requested,courses,source_type,official_url,application_url');
-   if(directoryCursor)directoryQuery=directoryQuery.or('organisation.gt.'+pgFilterValue(directoryCursor.organisation)+',and(organisation.eq.'+pgFilterValue(directoryCursor.organisation)+',id.gt.'+pgFilterValue(directoryCursor.id)+')');
-   const directoryRequest=hasMoreDirectory?directoryQuery.order('organisation',{ascending:true}).order('id',{ascending:true}).limit(PAGE_SIZE):Promise.resolve({data:[],error:null});
-   const [nextPlacements,nextDirectory]=await Promise.all([placementRequest,directoryRequest]);
-   if(nextPlacements.error)throw nextPlacements.error;
-   if(nextDirectory.error)throw nextDirectory.error;
-   const newPlacements=nextPlacements.data||[],newDirectory=nextDirectory.data||[];
-   data=data.concat(newPlacements);directoryData=directoryData.concat(newDirectory);
-   placementCursor=newPlacements[newPlacements.length-1]||placementCursor;
-   directoryCursor=newDirectory[newDirectory.length-1]||directoryCursor;
-   hasMorePlacements=newPlacements.length===PAGE_SIZE;hasMoreDirectory=newDirectory.length===PAGE_SIZE;
-  }catch(err){loadError='Could not load more records. Please check your connection and try again.';console.error('SIWESPath pagination failed:',err);}
-  finally{loadingMore=false;paint();}
+   const [opps,employers]=await Promise.all([
+    supabase.rpc('search_siwes_placements',{p_query:q||null,p_state:st||null,p_course:cr||null,p_limit:PAGE_SIZE,p_offset:page*PAGE_SIZE}),
+    supabase.rpc('search_siwes_employers',{p_query:q||null,p_state:st||null,p_course:cr||null,p_limit:PAGE_SIZE,p_offset:page*PAGE_SIZE})
+   ]);
+   if(current!==requestVersion)return;
+   if(opps.error)throw opps.error;
+   if(employers.error)throw employers.error;
+   placementsData=opps.data||[];
+   employersData=employers.data||[];
+   placementCount=Number(placementsData[0]?.total_count||0);
+   employerCount=Number(employersData[0]?.total_count||0);
+   const countText=placementCount+' published opportunities and '+employerCount+' organisation leads match this search.';
+   document.getElementById('discovery-status').textContent=countText;
+   const next=new URL(location.href);
+   ['search','state','course'].forEach(key=>next.searchParams.delete(key));
+   if(q)next.searchParams.set('search',q);
+   if(st)next.searchParams.set('state',st);
+   if(cr)next.searchParams.set('course',cr);
+   history.replaceState({},'',next.pathname+next.search);
+   paint();
+  }catch(error){
+   if(current!==requestVersion)return;
+   host.innerHTML=msg('Search could not be completed. '+(error?.message||'Please try again.'),true);
+   document.getElementById('discovery-status').textContent='Search is temporarily unavailable.';
+  }finally{
+   if(current===requestVersion)loading=false;
+  }
  }
- paint();
- ['placement-search','placement-state'].forEach(id=>document.getElementById(id).addEventListener('input',paint));
+ document.getElementById('discovery-search').addEventListener('submit',e=>{e.preventDefault();runSearch(true);});
+ let debounce;
+ document.getElementById('discovery-query').addEventListener('input',()=>{
+  clearTimeout(debounce);debounce=setTimeout(()=>runSearch(true),400);
+ });
+ ['discovery-state','discovery-course'].forEach(id=>document.getElementById(id).addEventListener('change',()=>runSearch(true)));
+ host.addEventListener('click',async e=>{
+  if(e.target.closest('#discovery-prev')){if(page>0){page--;await runSearch(false);}return;}
+  if(e.target.closest('#discovery-next')){if((page+1)*PAGE_SIZE<Math.max(placementCount,employerCount)){page++;await runSearch(false);}return;}
+  const b=e.target.closest('.save-placement');if(!b||b.disabled)return;
+  b.disabled=true;b.textContent='Checking…';
+  try{
+   const currentUser=await userNow();
+   if(!currentUser){setPage('/sign-in',authPage('signin'));return;}
+   const studentProfile=await getStudentProfile(currentUser.id);
+   if(!profileCompletion(studentProfile).complete){await goToProfileSetup();return;}
+   const p=placementsData.find(x=>x.id===b.dataset.id);
+   if(!p)throw new Error('This placement is no longer in the current results. Refresh and try again.');
+   const {data:result,error}=await supabase.rpc('save_placement_once',{p_placement_id:p.id});
+   if(error)throw error;
+   b.textContent=result?.saved?'Saved':'Already saved';b.disabled=true;
+  }catch(error){
+   console.error('SIWESPath placement save failed:',error);
+   b.disabled=false;b.textContent='Try again';
+   alert(error?.message||'Could not save this placement. Please try again.');
+  }
+ });
+ document.querySelector('#save-search').onclick=async()=>{
+  if(!user){alert('Sign in to save a search and get in-app notifications for matching new opportunities.');return;}
+  const q=value('discovery-query'),st=value('discovery-state'),cr=value('discovery-course');
+  const name=window.prompt('Name this saved search:',[cr,st,q].filter(Boolean).join(' · ')||'My SIWES search');
+  if(!name||!name.trim())return;
+  const {error}=await supabase.from('saved_searches').insert({user_id:user.id,name:name.trim(),query_text:q||null,state:st||null,course:cr||null,alerts_enabled:true});
+  if(error)alert('Could not save this search: '+error.message);
+  else{document.getElementById('discovery-status').textContent='Saved. New matching opportunities will appear in your in-app notifications.';}
+ };
  document.querySelector('#show-placement-form').onclick=async()=>{
   const u=await userNow();if(!u){setPage('/sign-in',authPage('signin'));return;}
   const box=document.querySelector('#placement-form-host');
@@ -115,36 +162,9 @@ async function placements(){
   const {error}=await supabase.from('placements').insert({submitted_by:u.id,organisation:fd.get('organisation'),role_title:fd.get('role_title')||null,field:fd.get('field')||null,state:fd.get('state')||null,source_url:source||null,application_url:apply||null,deadline:fd.get('deadline')||null,description:fd.get('description')||null,verified:false,seeded:false,listing_status:'needs_review',availability_status:'check_availability'});
   document.querySelector('#suggest-feedback').innerHTML=error?msg('Could not submit this listing. '+error.message,true):msg('Thanks. Your listing is submitted for review and will not be shown as verified.');if(!error)e.target.reset();
  });
- host.addEventListener('click',async e=>{
-  const more=e.target.closest('#load-more-placement-records');if(more){if(!more.disabled)await loadMore();return;}
-  const b=e.target.closest('.save-placement');if(!b||b.disabled)return;
-
-  b.disabled=true;
-  b.textContent='Checking…';
-
-  try{
-   const u=await userNow();
-   if(!u){setPage('/sign-in',authPage('signin'));return;}
-
-   const studentProfile=await getStudentProfile(u.id);
-   if(!profileCompletion(studentProfile).complete){await goToProfileSetup();return;}
-
-   const p=data.find(x=>x.id===b.dataset.id);
-   if(!p)throw new Error('This placement is no longer in the loaded list. Refresh and try again.');
-
-   const {data:result,error}=await supabase.rpc('save_placement_once',{p_placement_id:p.id});
-   if(error)throw error;
-
-   b.textContent=result?.saved?'Saved':'Already saved';
-   b.disabled=true;
-  }catch(error){
-   console.error('SIWESPath placement save failed:',error);
-   b.disabled=false;
-   b.textContent='Try again';
-   alert(error?.message||'Could not save this placement. Please try again.');
-  }
- });
+ await runSearch(true);
 }
+
 function authPage(mode){const signup=mode==='signup';return shell(signup?'Student registration':'Welcome back',signup?'Create your SIWESPath account.':'Sign in to continue.',signup?'Use an email you can access. Your profile will be private.':'Your applications and logbook are only visible to your account.',`<div class="auth-wrap"><form id="account-form" data-auth-mode="${signup?'signup':'signin'}" class="workbench app-form">${signup?field('Full name','full_name')+field('School / institution','institution')+field('Department','department')+field('Email address','email','email')+field('Password','password','password'):` ${field('Email address','email','email')}${field('Password','password','password')}`}<button class="btn coral" type="submit">${signup?'Create account':'Sign in'} <span class="arrow">↗</span></button><button class="btn light google-auth" type="button" id="google-signin">Continue with Google</button><div id="account-feedback"></div><p class="form-note">${signup?'Already registered?':'New to SIWESPath?'} <a class="text-link" href="${signup?'/sign-in':'/sign-up'}" data-link>${signup?'Sign in':'Create an account'}</a></p></form></div>`);}
 function showConfirmationResend(email,message){
  const feedback=document.querySelector('#account-feedback');if(!feedback)return;feedback.innerHTML=msg(message);
