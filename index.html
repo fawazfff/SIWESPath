@@ -352,6 +352,63 @@ body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,
 @media(max-width:900px){.application-kit-grid{grid-template-columns:1fr}.application-kit-aside{position:static;grid-template-columns:1fr 1fr;gap:20px}.application-kit-aside section:last-child{grid-column:1/-1}}
 @media(max-width:600px){.application-kit-panel,.application-kit-preview{padding:18px}.application-kit-form-grid{grid-template-columns:1fr}.application-kit-aside{grid-template-columns:1fr}.application-kit-aside section:last-child{grid-column:auto}.kit-tabs{gap:0}.kit-tab{padding:10px 8px;font-size:11px}#kit-body{min-height:320px}.kit-preview-actions .btn{width:100%}}
 
+
+.discovery-toolbar{margin:0 0 24px;padding:22px 0;border-bottom:1px solid var(--line)}
+.discovery-search-form{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,.8fr) minmax(190px,1fr);gap:14px;align-items:end}
+.discovery-search-form .app-field{min-width:0}
+.discovery-search-actions{display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+.discovery-search-actions .btn{min-height:44px}
+.discovery-section{margin:35px 0}
+.discovery-section h2{font:500 29px var(--serif);letter-spacing:-.025em;margin:0 0 8px}
+.discovery-section>.form-note{max-width:780px;color:var(--muted);line-height:1.6}
+.placement-match-reasons{font-size:12px;color:var(--green)!important}
+.discovery-toolbar input,.discovery-toolbar select{width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line);background:#fff;border-radius:2px}
+.notification-unread{border-left:3px solid var(--coral);padding-left:12px}
+.dashboard-recent small{display:block;color:var(--muted);margin-top:4px}
+.dashboard-recent .text-link{margin:8px 12px 0 0}
+.admin-overview{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:8px 0 34px;border-bottom:1px solid var(--line)}
+.admin-overview>div{max-width:700px}
+.admin-overview h2{font:500 clamp(30px,4vw,42px) var(--serif);margin:12px 0}
+.admin-overview p:last-child{color:var(--muted);line-height:1.7}
+.admin-overview .btn{flex:none}
+.admin-section{padding:32px 0;border-bottom:1px solid var(--line)}
+.admin-section h2{font:500 29px var(--serif);margin:8px 0 18px}
+.admin-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px}
+.admin-source-row,.admin-review-row,.admin-run-row{padding:20px 0;border-bottom:1px solid var(--line)}
+.admin-source-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr);gap:22px;align-items:start}
+.admin-source-row h3,.admin-review-row h3{font:500 23px var(--serif);margin:0 0 5px}
+.admin-source-row p,.admin-review-row p{color:var(--muted);line-height:1.65}
+.admin-source-flags{display:grid;gap:12px;font-size:12px}
+.admin-source-flags label,.admin-consent{display:flex;gap:9px;align-items:flex-start;line-height:1.55}
+.admin-source-flags input,.admin-consent input{width:17px;height:17px;flex:none;margin-top:1px}
+.admin-add-source{margin-top:22px;padding:16px 0}
+.admin-add-source summary{cursor:pointer;font-weight:700;color:var(--wine)}
+.admin-add-source .app-form{margin:18px 0 0}
+.admin-consent{font-size:12px;font-weight:500;color:var(--muted)}
+.admin-review-row .placement-actions{margin:16px 0 0}
+.admin-run-list{border-top:1px solid var(--line)}
+.admin-run-row{display:grid;grid-template-columns:1fr auto;gap:5px 16px}
+.admin-run-row small,.admin-run-row p{grid-column:1/-1;color:var(--muted)}
+.admin-guidance{padding:22px 0;color:var(--muted);line-height:1.7}
+.admin-guidance b{color:var(--ink)}
+.directory-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:28px 0}
+.directory-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:800px){
+ .discovery-search-form{grid-template-columns:1fr 1fr}
+ .discovery-search-form .app-field:first-child{grid-column:1/-1}
+ .admin-overview{align-items:flex-start;flex-direction:column}
+ .admin-source-row{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ .discovery-search-form{grid-template-columns:1fr}
+ .discovery-search-form .app-field:first-child{grid-column:auto}
+ .discovery-search-actions{display:grid;grid-template-columns:1fr 1fr}
+ .discovery-search-actions .btn{width:100%;padding:11px 8px;font-size:12px}
+ .admin-section-head{align-items:flex-start;flex-direction:column}
+ .admin-run-row{grid-template-columns:1fr}
+ .admin-run-row small,.admin-run-row p{grid-column:auto}
+}
+
 </style>
 </head>
 <body>
