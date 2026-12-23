@@ -62,7 +62,7 @@ async function placements(){
   actions+=(p.employer_phone&&p.employer_phone.replace(/[^+0-9]/g,'').length>=7?'<a class="text-link" href="tel:'+esc(p.employer_phone.replace(/[^+0-9]/g,''))+'">Call employer ↗</a>':'');
   actions+='<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(p.organisation)+'&role='+encodeURIComponent(p.role_title||'SIWES placement')+'" data-link>Prepare application ↗</a>';
   actions+='<button class="btn light save-placement" data-id="'+esc(p.id)+'" type="button">Save to applications</button>';
-  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(p.field||'Field not stated')+'</span><span>'+(p.auto_imported?'Public employer feed':'Employer / student listing')+'</span></div><h2>'+esc(p.organisation)+'</h2><h3>'+esc(p.role_title||'SIWES opportunity')+'</h3><p>'+esc(p.description||'No description supplied.')+'</p>'+(p.eligibility_criteria?'<p class="placement-criteria"><b>Requirements:</b> '+esc(p.eligibility_criteria)+'</p>':'')+(reasons.length?'<p class="placement-match-reasons"><b>Why it may fit:</b> '+esc(reasons.join(' · '))+'</p>':'')+'<div class="placement-details"><span><b>State:</b> '+esc(p.state||'Not stated')+'</span><span><b>Deadline:</b> '+fmt(p.deadline)+'</span><span><b>Published:</b> '+fmt((p.source_published_at||'').slice(0,10))+'</span></div><div class="placement-actions">'+(p.verified?'<span class="placement-verification verified">Source reviewed</span>':'<span class="placement-verification unverified">Source not reviewed</span>')+actions+'</div>'+(p.last_checked_at?'<small>Last checked '+fmt(String(p.last_checked_at).slice(0,10))+'</small>':'')+'</article>';
+  return '<article class="placement-row"><div class="placement-meta"><span>'+esc(p.field||'Field not stated')+'</span><span>'+'Opportunity listing'+'</span></div><h2>'+esc(p.organisation)+'</h2><h3>'+esc(p.role_title||'SIWES opportunity')+'</h3><p>'+esc(p.description||'No description supplied.')+'</p>'+(p.eligibility_criteria?'<p class="placement-criteria"><b>Requirements:</b> '+esc(p.eligibility_criteria)+'</p>':'')+(reasons.length?'<p class="placement-match-reasons"><b>Why it may fit:</b> '+esc(reasons.join(' · '))+'</p>':'')+'<div class="placement-details"><span><b>State:</b> '+esc(p.state||'Not stated')+'</span><span><b>Deadline:</b> '+fmt(p.deadline)+'</span><span><b>Published:</b> '+fmt((p.source_published_at||'').slice(0,10))+'</span></div><div class="placement-actions">'+(p.verified?'<span class="placement-verification verified">Source reviewed</span>':'<span class="placement-verification unverified">Source not reviewed</span>')+actions+'</div>'+(p.last_checked_at?'<small>Last checked '+fmt(String(p.last_checked_at).slice(0,10))+'</small>':'')+'</article>';
  };
  const renderEmployer=x=>{
   return '<article class="placement-row"><div class="placement-meta"><span>'+esc(x.business_line||'Employer directory')+'</span><span>'+esc(x.source_type||'Employer directory')+'</span></div><h2>'+esc(x.organisation)+'</h2><p>'+esc(x.address||'Address not listed by source')+'</p><div class="placement-details"><span><b>State:</b> '+esc(x.state||getPlacementLocationState(x))+'</span><span><b>ITF area office:</b> '+esc(x.area_office||'Not stated')+'</span></div>'+(x.courses?'<p class="placement-criteria"><b>Courses:</b> '+esc(x.courses)+'</p>':'')+(x.students_requested?'<p>Students requested: '+esc(x.students_requested)+'</p>':'')+'<div class="placement-actions">'+(x.application_url&&safeUrl(x.application_url)?'<a class="text-link" href="'+esc(safeUrl(x.application_url))+'" target="_blank" rel="noopener noreferrer">Application / programme details ↗</a>':'')+(x.official_url&&safeUrl(x.official_url)&&x.official_url!==x.application_url?'<a class="text-link" href="'+esc(safeUrl(x.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(x.contact_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.contact_email)?'<a class="text-link" href="mailto:'+esc(x.contact_email)+'?subject='+encodeURIComponent('SIWES placement enquiry')+'">Email organisation ↗</a>':'')+(x.contact_phone&&/^[+0-9()\\-\s]{7,24}$/.test(x.contact_phone)?'<a class="text-link" href="tel:'+esc(x.contact_phone.replace(/[^+0-9]/g,''))+'">Call organisation ↗</a>':'')+'<a class="text-link" href="/application-kit?organisation='+encodeURIComponent(x.organisation)+'" data-link>Draft an enquiry ↗</a>'+'</div></article>';
@@ -79,8 +79,7 @@ async function placements(){
   host.innerHTML='<section class="discovery-section"><h2>Published opportunities</h2><p class="form-note">Specific roles and programmes with an application route. Availability labels show whether the employer has confirmed an opening.</p>'+opportunityHtml+'</section><section class="discovery-section"><h2>Organisations to contact</h2><p class="form-note">Employers and ITF directory leads. A directory entry is not a confirmed vacancy.</p>'+directoryHtml+'</section>'+pagination;
  };
  async function runSearch(reset=true){
-  if(loading)return;
-  if(reset)page=0;
+  if(reset){page=0;placementCount=0;employerCount=0;}
   loading=true;
   const current=++requestVersion;
   const q=value('discovery-query'),st=value('discovery-state'),cr=value('discovery-course');
@@ -96,8 +95,8 @@ async function placements(){
    if(employers.error)throw employers.error;
    placementsData=opps.data||[];
    employersData=employers.data||[];
-   placementCount=Number(placementsData[0]?.total_count||0);
-   employerCount=Number(employersData[0]?.total_count||0);
+   if(placementsData.length)placementCount=Number(placementsData[0]?.total_count||0);
+   if(employersData.length)employerCount=Number(employersData[0]?.total_count||0);
    const countText=placementCount+' published opportunities and '+employerCount+' organisation leads match this search.';
    document.getElementById('discovery-status').textContent=countText;
    const next=new URL(location.href);
