@@ -14,6 +14,10 @@ test('placements search is executed in the database and filters both listings an
   assert.match(app, /discovery-prev/);
 });
 
+test('opportunity cards display a real listing date from the search response', () => {
+  assert.match(app, /Listed:<\\/b>.*p\\.created_at/);
+});
+
 test('students can save searches and read private in-app opportunity notifications', () => {
   assert.match(app, /from\('saved_searches'\)\.insert/);
   assert.match(app, /from\('notifications'\)\.select/);
