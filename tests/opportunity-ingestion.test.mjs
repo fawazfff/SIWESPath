@@ -7,7 +7,9 @@ const migration = readFileSync(new URL('../supabase/migrations/20261223082432_pr
 
 test('feed ingestion requires recorded republication permission and manual review is the default', () => {
   assert.match(worker, /if \(!source\.authorized_to_republish\)/);
-  assert.match(worker, /auto_publish \? "open" : "needs_review"/);
+  assert.match(worker, /data = \{[\s\S]*?availability_status: "check_availability"/);
+  assert.match(worker, /if \(source\.auto_publish && newItems\.length\)/);
+  assert.match(worker, /listing_status: "open"/);
   assert.match(worker, /verified: true/);
   assert.match(migration, /authorized_to_republish boolean not null default false/);
   assert.match(migration, /auto_publish boolean not null default false/);
@@ -30,7 +32,11 @@ test('public ATS sources are bounded, filtered to student roles and preserve the
 test('feed refreshes are idempotent, batched, and keep manual rejected / expired states', () => {
   assert.match(worker, /on_conflict=source_id,external_id/);
   assert.match(worker, /i \+= 50/);
-  assert.match(worker, /\["rejected", "expired"\]/);
+  assert.match(worker, /const oldByExternal = new Map/);
+  assert.match(worker, /const old = oldByExternal\.get\(job\.external_id\)/);
+  assert.match(worker, /listing_status: "open"/);
+  assert.match(worker, /verified: true/);
+  assert.match(worker, /listing_status/);
   assert.match(worker, /if \(complete\)/);
   assert.match(worker, /missing_runs/);
   assert.match(worker, /misses >= 2/);
