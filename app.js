@@ -224,6 +224,90 @@ async function dashboardPage(){
  });
 }
 
+async function adminOpportunitiesPage(){
+ const u=await userNow();
+ if(!u){render(shell('Opportunity admin','Restricted workspace.','Sign in with an authorised SIWESPath administrator account.', '<a class="btn coral" href="/sign-in" data-link>Sign in ↗</a>'));return;}
+ const membership=await supabase.from('app_admins').select('user_id').eq('user_id',u.id).maybeSingle();
+ if(membership.error||!membership.data){render(shell('Opportunity admin','Access restricted.','This area is only available to authorised SIWESPath administrators.',msg('Your account does not have permission to manage opportunity sources or approve listings.',true)));return;}
+ const [sourcesResult,runsResult,queueResult]=await Promise.all([
+  supabase.from('opportunity_sources').select('*').order('created_at',{ascending:false}).limit(100),
+  supabase.from('opportunity_ingestion_runs').select('*').order('started_at',{ascending:false}).limit(15),
+  supabase.from('placements').select('id,organisation,role_title,field,state,description,source_url,application_url,source_published_at,deadline,created_at,source_type,auto_imported,source_id').eq('listing_status','needs_review').order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(sourcesResult.error||runsResult.error||queueResult.error){
+  render(shell('Opportunity admin','Could not load the review workspace.','Refresh the page or check administrator permissions.',msg((sourcesResult.error||runsResult.error||queueResult.error).message,true)));return;
+ }
+ const sources=sourcesResult.data||[],runs=runsResult.data||[],queue=queueResult.data||[];
+ const sourceOptions=sources.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+ const sourceHtml=sources.length?sources.map(s=>'<article class="admin-source-row"><div><h3>'+esc(s.name)+'</h3><p>'+esc(s.source_type.toUpperCase())+' · '+esc(s.source_key)+'</p><small>'+(s.last_synced_at?'Last sync '+fmt(String(s.last_synced_at).slice(0,10)):'Never synced')+' · '+esc(s.last_sync_status||'Not run')+'</small>'+(s.last_sync_message?'<p class="form-note">'+esc(s.last_sync_message)+'</p>':'')+'</div><div class="admin-source-flags"><span class="placement-verification '+(s.authorized_to_republish?'verified':'unverified')+'">'+(s.authorized_to_republish?'Republishing permission recorded':'Review permission first')+'</span><label><input type="checkbox" class="source-active-toggle" data-id="'+esc(s.id)+'" '+(s.active?'checked':'')+'> Active</label><label><input type="checkbox" class="source-auto-toggle" data-id="'+esc(s.id)+'" '+(s.auto_publish?'checked':'')+' '+(s.authorized_to_republish?'':'disabled')+'> Auto-publish permitted feed</label></div></article>').join(''):'<p>No feed sources configured yet. Add an employer careers API or an authorised RSS feed below.</p>';
+ const queueHtml=queue.length?queue.map(p=>'<article class="admin-review-row"><div class="placement-meta"><span>'+(p.auto_imported?'Automatically discovered':'Student submitted')+'</span><span>'+esc(p.source_type||'Source not stated')+'</span></div><h3>'+esc(p.organisation)+'</h3><b>'+esc(p.role_title||'SIWES placement')+'</b><p>'+esc(p.description||'No description supplied.')+'</p><div class="placement-details"><span><b>Location:</b> '+esc(p.state||'Not stated')+'</span><span><b>Deadline:</b> '+fmt(p.deadline)+'</span></div><div class="placement-actions">'+(p.source_url&&safeUrl(p.source_url)?'<a class="text-link" href="'+esc(safeUrl(p.source_url))+'" target="_blank" rel="noopener noreferrer">Open original listing ↗</a>':'')+(p.application_url&&safeUrl(p.application_url)?'<a class="text-link" href="'+esc(safeUrl(p.application_url))+'" target="_blank" rel="noopener noreferrer">Open apply page ↗</a>':'')+'<button class="btn coral review-decision" data-id="'+esc(p.id)+'" data-decision="approve" type="button">Approve and publish</button><button class="btn light review-decision" data-id="'+esc(p.id)+'" data-decision="reject" type="button">Reject</button><button class="text-link review-decision" data-id="'+esc(p.id)+'" data-decision="close" type="button">Close listing</button></div></article>').join(''):'<p>No opportunities are waiting for review. New feeds will appear here when they discover relevant roles.</p>';
+ const runHtml=runs.length?'<div class="admin-run-list">'+runs.map(r=>'<div class="admin-run-row"><b>'+esc(r.source_name||'All sources')+'</b><span>'+esc(r.status)+'</span><small>'+fmt(String(r.started_at||'').slice(0,10))+' · '+Number(r.fetched_count||0)+' found · '+Number(r.inserted_count||0)+' added · '+Number(r.updated_count||0)+' refreshed · '+Number(r.expired_count||0)+' expired</small>'+(r.error_message?'<p class="form-note">'+esc(r.error_message)+'</p>':'')+'</div>').join('')+'</div>':'<p>No sync history yet.</p>';
+ const body='<div class="admin-overview"><div><p class="eyebrow">Opportunity operations</p><h2>Find more openings without losing control of quality.</h2><p>Connect publicly documented careers feeds, run a sync and review newly discovered SIWES roles. A listing is not considered employer-confirmed simply because it appears in a public feed.</p></div><button id="run-opportunity-sync" class="btn coral" type="button">Run sources now ↗</button></div>'+
+ '<section class="admin-section"><div class="admin-section-head"><div><p class="eyebrow">Sources</p><h2>Connected careers feeds</h2></div></div>'+sourceHtml+
+ '<details class="admin-add-source"><summary>Add a permitted source</summary><form id="opportunity-source-form" class="workbench app-form">'+
+ '<label class="app-field"><span>Organisation / source name</span><input name="name" required placeholder="e.g. Example Nigeria"></label>'+
+ '<label class="app-field"><span>Source type</span><select name="source_type"><option value="greenhouse">Greenhouse public job board</option><option value="lever">Lever public postings</option><option value="ashby">Ashby public job postings</option><option value="rss">RSS / Atom feed</option></select></label>'+
+ '<label class="app-field"><span>Board token, site slug or RSS URL</span><input name="source_key" required placeholder="Greenhouse board token, Lever site name, Ashby board name or https://.../feed.xml"></label>'+
+ '<label class="app-field"><span>Location scope</span><input name="state_scope" value="Nigeria" required placeholder="Nigeria, Lagos, or Nationwide / Remote"></label>'+
+ '<label class="admin-consent"><input type="checkbox" name="authorized_to_republish"> I have checked the source terms and have permission to republish its job listings on SIWESPath with attribution and a link to the original listing.</label>'+
+ '<label class="admin-consent"><input type="checkbox" name="auto_publish"> Allow new matching listings from this source to publish automatically after sync. Leave unchecked to send everything to the review queue.</label>'+
+ '<p class="form-note">Auto-publishing is available only when you confirm republication permission. Use public listings only. Do not add private ATS endpoints, candidate records or employer credentials.</p>'+
+ '<button class="btn coral" type="submit">Save source ↗</button><div id="source-feedback"></div></form></details></section>'+
+ '<section class="admin-section"><div class="admin-section-head"><div><p class="eyebrow">Review queue</p><h2>Check new opportunities before students see them</h2></div><span class="form-note">'+queue.length+' waiting</span></div>'+queueHtml+'</section>'+
+ '<section class="admin-section"><p class="eyebrow">Sync history</p><h2>Recent ingestion runs</h2>'+runHtml+'</section>'+
+ '<section class="admin-guidance"><b>Source quality rules</b><p>Use only feeds you are authorised to republish. Keep original apply links, close expired roles, review new feeds before publication, and never infer that a vacancy is open from an old listing. Incomplete feeds are never treated as full snapshots for expiry checks.</p></section>';
+ render(shell('Admin','Opportunity source manager.','Connect feeds, review incoming roles and keep the student directory trustworthy.',body));
+ const sourceForm=document.querySelector('#opportunity-source-form');
+ sourceForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const fd=new FormData(sourceForm);
+  const authorised=fd.get('authorized_to_republish')==='on';
+  const auto=fd.get('auto_publish')==='on';
+  if(auto&&!authorised){document.querySelector('#source-feedback').innerHTML=msg('Confirm that you have permission to republish before enabling automatic publication.',true);return;}
+  const button=sourceForm.querySelector('button[type=submit]');button.disabled=true;button.textContent='Saving source…';
+  const {error}=await supabase.from('opportunity_sources').insert({
+   name:String(fd.get('name')||'').trim(),
+   source_type:fd.get('source_type'),
+   source_key:String(fd.get('source_key')||'').trim(),
+   state_scope:String(fd.get('state_scope')||'Nigeria').trim(),
+   authorized_to_republish:authorised,
+   auto_publish:authorised&&auto,
+   active:true,
+   created_by:u.id
+  });
+  if(error){document.querySelector('#source-feedback').innerHTML=msg('Could not save source: '+error.message,true);button.disabled=false;button.textContent='Save source ↗';return;}
+  adminOpportunitiesPage();
+ });
+ document.querySelector('#run-opportunity-sync').onclick=async()=>{
+  const button=document.querySelector('#run-opportunity-sync');button.disabled=true;button.textContent='Syncing sources…';
+  const {data,error}=await supabase.functions.invoke('sync-opportunities',{body:{action:'sync'}});
+  if(error){alert('Source sync failed: '+error.message);button.disabled=false;button.textContent='Try sync again ↗';return;}
+  const results=(data?.results||[]).map(r=>r.source+': '+r.status+(r.inserted!==undefined?' · '+r.inserted+' added':'')+(r.error?' · '+r.error:'')).join('\n');
+  alert(results||data?.message||'No active permitted sources were configured.');
+  adminOpportunitiesPage();
+ };
+ document.querySelectorAll('.source-active-toggle').forEach(input=>input.addEventListener('change',async()=>{
+  const {error}=await supabase.from('opportunity_sources').update({active:input.checked,updated_at:new Date().toISOString()}).eq('id',input.dataset.id);
+  if(error){alert('Could not update source: '+error.message);input.checked=!input.checked;}
+ }));
+ document.querySelectorAll('.source-auto-toggle').forEach(input=>input.addEventListener('change',async()=>{
+  const source=sources.find(x=>x.id===input.dataset.id);
+  if(input.checked&&!source?.authorized_to_republish){input.checked=false;alert('Record source permission first.');return;}
+  if(input.checked&&!window.confirm('Enable automatic publication for this source? Confirm that SIWESPath is allowed to republish its listings.')){input.checked=false;return;}
+  const {error}=await supabase.from('opportunity_sources').update({auto_publish:input.checked,updated_at:new Date().toISOString()}).eq('id',input.dataset.id);
+  if(error){alert('Could not update publishing setting: '+error.message);input.checked=!input.checked;}
+ }));
+ document.querySelectorAll('.review-decision').forEach(button=>button.addEventListener('click',async()=>{
+  const decision=button.dataset.decision;
+  if(decision==='approve'&&!window.confirm('Publish this listing after checking its source, location, deadline and apply link?'))return;
+  if(decision==='reject'&&!window.confirm('Reject this listing so it will not appear in public search?'))return;
+  button.disabled=true;
+  const {data,error}=await supabase.functions.invoke('sync-opportunities',{body:{action:'review',placement_id:button.dataset.id,decision}});
+  if(error){alert('Review failed: '+error.message);button.disabled=false;return;}
+  adminOpportunitiesPage();
+ }));
+}
+
 async function applicationKitPage(){
  const u=await userNow();
  if(!u){render(shell('Application toolkit','Write a better first message.','Create a free account to prepare a tailored SIWES enquiry, application email, cover letter and follow-up using your student details.', '<div class="guest-feature"><div><p class="eyebrow">Application toolkit</p><h2>Start with a message that sounds like you.</h2><p>Build a professional draft, review every detail and copy it into your email app. Nothing is sent automatically.</p><div class="hero-actions"><a class="btn coral" href="/sign-up" data-link>Create free account ↗</a><a class="text-link" href="/sign-in" data-link>Already registered? Sign in</a></div></div></div>'));return;}
