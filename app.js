@@ -193,7 +193,7 @@ async function applicationKitPage(){
  const addTarget=(item,type)=>{
   const name=String(item.organisation||'').trim();if(!name)return;
   const key=name.toLowerCase();
-  const email=String(item.employer_email||item.contact_email||item.itf_contact_email||'').trim();
+  const email=String(item.employer_email||item.contact_email||'').trim();
   const entry={
    id:type+':'+item.id,name,state:item.state||item.address||'',address:item.address||'',
    email,phone:item.employer_phone||item.contact_phone||'',role_title:item.role_title||'',
@@ -283,7 +283,14 @@ async function applicationKitPage(){
  };
  targetSelect.addEventListener('change',()=>{
   const target=currentTarget();
-  if(!target)return;
+  if(!target){
+   orgInput.value='';
+   form.elements.namedItem('role_title').value='';
+   emailInput.value='';
+   const route=document.querySelector('#kit-selected-route');
+   if(route){route.href='#';route.hidden=true;}
+   refreshDrafts();return;
+  }
   orgInput.value=target.name;
   if(target.role_title&&!form.elements.namedItem('role_title').value)form.elements.namedItem('role_title').value=target.role_title;
   emailInput.value=target.email||'';
