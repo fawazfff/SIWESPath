@@ -14,10 +14,11 @@ SIWESPath is a student-first companion for Nigerian university and polytechnic s
 | Area | What it does |
 | --- | --- |
 | Placement finder | Search SIWES opportunities and employer records, filter by state, review source details and use available application or contact links. |
+| AI placement matching | Signed-in students describe their skills, interests and goals. Gemini ranks current published placements against their saved course, level, CGPA, preferred state and required duration, with a fit score, grounded reasons, cautions to confirm, and a next step for each match. |
 | Employer directory | Explore ITF and employer records by state, including published programme references and ITF area-office information. |
 | Eligibility guide | Compare a student's course, level, CGPA, grading scale, required duration and preferred state with requirements stated in a listing. |
 | Applications | Save opportunities, record application progress and prepare an editable application message. |
-| Logbook | Save dated training entries, use speech recognition where supported, improve wording with Gemini and prepare weekly summaries. |
+| Logbook | Save dated training entries, use speech recognition where supported, draft formal entries from rough notes with Gemini, and prepare weekly summaries. |
 | SIWES reports | Draft a report from the student's saved profile and training records, then edit, save, print or download it. |
 | Student profile | Keep academic, contact and placement details together. |
 | Account | Register or sign in with email and password, or use Google sign-in when the Supabase OAuth provider is enabled. |
@@ -49,13 +50,14 @@ SIWESPath is a student-first companion for Nigerian university and polytechnic s
 - Supabase Auth and Postgres
 - Supabase Row Level Security for student-owned records
 - Vercel Serverless Function (`api/assist.js`) for server-side Gemini requests
-- Google Gemini (gemini-3.5-flash-lite) for logbook wording and report drafting
+- Google Gemini (gemini-3.5-flash-lite) for AI placement matching, logbook entry drafting and report drafting
 
 ## AI safeguards
 
 - The AI endpoint verifies the student's Supabase access token before processing a request.
 - Report source data is fetched server-side using the signed-in student's session and database access policies.
 - A limit of 10 AI requests per student per hour is enforced.
+- Placement matching only ranks listings returned by the placement search. Returned match ids are validated server-side against that candidate set, scores are clamped, and listings whose availability is not confirmed are labelled as needing employer confirmation. Fit scores are not acceptance chances or eligibility decisions.
 - Logbook assistance must not invent tasks, tools, skills, dates, results or other facts.
 - Report drafts are based on saved profile, logbook and weekly-summary records. Missing facts should remain clearly marked for the student to complete.
 - AI features run only after the student requests assistance. Students must review generated content and follow their institution's SIWES requirements.
