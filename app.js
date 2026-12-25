@@ -27,10 +27,36 @@ const field = (label,name,type='text',required=true,placeholder='') => `<label c
 const select = (label,name,opts,required=true) => `<label class="app-field"><span>${label}</span><select name="${name}" ${required?'required':''}><option value="">Choose one</option>${opts.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>`;
 const btn = (s) => `<button class="btn coral" type="submit">${s} <span class="arrow">↗</span></button>`;
 function setPage(path,html){history.pushState({},'',path);if(html)render(html);window.scrollTo({top:0,behavior:'instant'});}
+const PAGE_META={
+ '/':['SIWESPath | Find SIWES Placements in Nigeria, Logbook & Final Report','SIWESPath helps Nigerian students find industrial training placements with AI matching, prepare applications, draft logbook entries from rough notes and complete their SIWES reports.'],
+ '/placements':['SIWES Placements in Nigeria | SIWESPath','Search SIWES and industrial training placements across Nigeria by state and course, with AI placement matching that ranks listings against your profile and goals.'],
+ '/eligibility':['SIWES Eligibility Checker | SIWESPath','Check whether your course, level and SIWES duration fit published placement requirements before you apply.'],
+ '/how-it-works':['How SIWESPath Works | Placements, Logbook and Report','From finding a SIWES placement to applications, daily logbook entries and your final report, in one workspace for Nigerian students.'],
+ '/resources':['SIWES Resources for Nigerian Students | SIWESPath','Guides and resources for SIWES placement search, applications, logbook writing and final report preparation.'],
+ '/about':['About SIWESPath | Built for Nigerian SIWES Students','SIWESPath was built by a Nigerian student who struggled to find a placement, to organise the whole SIWES journey.'],
+ '/contact':['Contact SIWESPath','Questions, placement corrections or employer listings for SIWESPath.'],
+ '/sign-up':['Create a Free SIWESPath Account','Sign up free to get AI placement matches, track applications, keep your digital logbook and generate your SIWES report.'],
+ '/sign-in':['Sign In | SIWESPath','Sign in to your SIWESPath student workspace.'],
+ '/privacy':['Privacy Policy | SIWESPath','How SIWESPath handles student data, including what AI placement matching and logbook drafting send to Gemini.'],
+ '/terms':['Terms of Use | SIWESPath','Terms for using SIWESPath placement search, logbook and report tools.']
+};
+function applyPageMeta(path){
+ const meta=PAGE_META[path]||PAGE_META['/'];
+ document.title=meta[0];
+ const set=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value);};
+ set('meta[name="description"]','content',meta[1]);
+ set('link[rel="canonical"]','href','https://siwespath.vercel.app'+(path==='/'?'/':path));
+ set('meta[property="og:title"]','content',meta[0]);
+ set('meta[property="og:description"]','content',meta[1]);
+ set('meta[property="og:url"]','content','https://siwespath.vercel.app'+(path==='/'?'/':path));
+ const privatePage=['/profile','/applications','/application-kit','/logbook','/reports','/reset-password'].includes(path)||path.startsWith('/admin');
+ set('meta[name="robots"]','content',privatePage?'noindex,nofollow':'index,follow,max-image-preview:large');
+}
 function render(html){
  app.innerHTML=html;
  const authForm=app.querySelector('#account-form');if(authForm)authForm.addEventListener('submit',handleAuth);const resetForm=app.querySelector('#reset-password-form');if(resetForm)resetForm.addEventListener('submit',handlePasswordReset);app.querySelectorAll('.password-toggle').forEach(button=>button.addEventListener('click',()=>{const input=button.parentElement.querySelector('input');const reveal=input.type==='password';input.type=reveal?'text':'password';button.textContent=reveal?'Hide':'Show';button.setAttribute('aria-label',reveal?'Hide password':'Show password');button.setAttribute('aria-pressed',String(reveal));}));
  const path=location.pathname.replace(/\/$/,'')||'/';
+ applyPageMeta(path);
  document.querySelectorAll('.nav-links a,.mobile-nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));
  const menu=document.querySelector('.mobile-nav');if(menu)menu.classList.remove('open');
  const toggle=document.querySelector('.menu-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}

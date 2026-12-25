@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = f => readFileSync(new URL('../'+f, import.meta.url), 'utf8');
+test('robots allows public pages and points to sitemap', () => {
+  const r = read('robots.txt');
+  assert.match(r, /Allow: \//);
+  assert.match(r, /Sitemap: https:\/\/siwespath\.vercel\.app\/sitemap\.xml/);
+  assert.match(r, /Disallow: \/admin\//);
+});
+test('sitemap lists public pages only', () => {
+  const s = read('sitemap.xml');
+  for (const p of ['/placements','/eligibility','/how-it-works','/resources','/about']) assert.ok(s.includes('https://siwespath.vercel.app'+p), p);
+  assert.ok(!s.includes('/logbook'));
+  assert.ok(!s.includes('/admin'));
+});
+test('vercel rewrite does not swallow seo files', () => {
+  const v = read('vercel.json');
+  assert.ok(v.includes('robots'));
+  assert.ok(v.includes('sitemap'));
+});
+test('homepage head has canonical, social and structured data', () => {
+  const h = read('index.html');
+  assert.match(h, /rel="canonical" href="https:\/\/siwespath\.vercel\.app\/"/);
+  assert.match(h, /property="og:title"/);
+  assert.match(h, /application\/ld\+json/);
+  assert.match(h, /Find SIWES Placements in Nigeria/);
+  assert.match(h, /<noscript>/);
+});
+test('per-route meta updates title and canonical', () => {
+  const a = read('app.js');
+  assert.match(a, /PAGE_META/);
+  assert.match(a, /applyPageMeta\(path\)/);
+  assert.match(a, /noindex,nofollow/);
+});

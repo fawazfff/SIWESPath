@@ -7,7 +7,7 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
 test('inline HTML scripts are valid browser JavaScript', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(([, attributes, source]) => !/\bsrc\s*=/.test(attributes) && source.trim());
+    .filter(([, attributes, source]) => !/\bsrc\s*=/.test(attributes) && !/application\/ld\+json/.test(attributes) && source.trim());
 
   assert.ok(scripts.length > 0, 'expected inline scripts in index.html');
   for (const [, attributes, source] of scripts) {
