@@ -10,4 +10,11 @@
   <url><loc>https://siwespath.vercel.app/contact</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://siwespath.vercel.app/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://siwespath.vercel.app/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/what-is-siwes</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/how-to-find-siwes-placement-nigeria</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/companies-that-accept-siwes-students-lagos</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-logbook-sample</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/how-to-write-siwes-report</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-application-letter-sample</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

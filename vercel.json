@@ -1,8 +1,9 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|robots\\.txt|sitemap\\.xml|favicon\\.svg|logo\\.svg).*)",
+      "source": "/((?!api/|guides/|robots\\.txt|sitemap\\.xml|favicon\\.svg|logo\\.svg).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "cleanUrls": true
 }

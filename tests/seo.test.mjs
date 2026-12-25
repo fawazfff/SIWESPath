@@ -33,3 +33,16 @@ test('per-route meta updates title and canonical', () => {
   assert.match(a, /applyPageMeta\(path\)/);
   assert.match(a, /noindex,nofollow/);
 });
+
+test('guide pages exist with canonical and faq schema', () => {
+  const slugs = ['what-is-siwes','how-to-find-siwes-placement-nigeria','companies-that-accept-siwes-students-lagos','siwes-logbook-sample','how-to-write-siwes-report','siwes-application-letter-sample'];
+  const sitemap = read('sitemap.xml');
+  for (const slug of slugs) {
+    const page = read('guides/' + slug + '.html');
+    assert.ok(page.includes('rel="canonical" href="https://siwespath.vercel.app/guides/' + slug + '"'), slug);
+    assert.ok(page.includes('FAQPage'), slug);
+    assert.ok(sitemap.includes('/guides/' + slug), slug);
+  }
+  assert.ok(read('index.html').includes('/guides/siwes-logbook-sample'));
+  assert.ok(read('vercel.json').includes('guides/'));
+});
