@@ -60,3 +60,26 @@ test('every app route has a static shell so direct links never 404', () => {
   for (const r of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities'])
     assert.equal(read(r + '.html'), shell, r);
 });
+import { readdirSync } from 'node:fs';
+test('every guide is in sitemap and guides index, with no em dashes', () => {
+  const sitemap = read('sitemap.xml');
+  const index = read('guides/index.html');
+  const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
+  assert.ok(guides.length >= 42, 'guide count ' + guides.length);
+  for (const f of guides) {
+    const slug = f.replace('.html', '');
+    const page = read('guides/' + f);
+    assert.ok(sitemap.includes('/guides/' + slug), 'sitemap ' + slug);
+    assert.ok(index.includes('/guides/' + slug), 'guides index ' + slug);
+    assert.ok(page.includes('rel="canonical" href="https://siwespath.vercel.app/guides/' + slug + '"'), 'canonical ' + slug);
+    assert.ok(page.includes('FAQPage'), 'faq ' + slug);
+    assert.ok(!page.includes('\u2014'), 'em dash ' + slug);
+    assert.ok(page.includes('/sign-up') && page.includes('/placements'), 'cta ' + slug);
+  }
+});
+test('contact mailto has a recipient and homepage has no em dashes', () => {
+  const h = read('index.html');
+  assert.ok(!h.includes('mailto:?'), 'empty mailto');
+  assert.ok(h.includes('mailto:fawazsibrahim@gmail.com'));
+  assert.ok(!h.includes('\u2014'));
+});
