@@ -108,6 +108,11 @@ The Supabase project is shared with another application. Avoid destructive schem
 - [Placement finder](https://siwespath.vercel.app/placements)
 - [Employer directory](https://siwespath.vercel.app/employers)
 - [Eligibility guide](https://siwespath.vercel.app/eligibility)
+- [SIWES guides for Nigerian students](https://siwespath.vercel.app/guides)
+- [What is SIWES?](https://siwespath.vercel.app/guides/what-is-siwes)
+- [How to find a SIWES placement in Nigeria](https://siwespath.vercel.app/guides/how-to-find-siwes-placement-nigeria)
+- [SIWES logbook sample](https://siwespath.vercel.app/guides/siwes-logbook-sample)
+- [How to write a SIWES report](https://siwespath.vercel.app/guides/how-to-write-siwes-report)
 
 ## Performance engineering notes
 
