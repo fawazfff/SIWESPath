@@ -55,3 +55,8 @@ test('guide pages exist with canonical and faq schema', () => {
   assert.ok(read('index.html').includes('/guides/siwes-logbook-sample'));
   assert.ok(read('sitemap.xml').includes('/guides/'));
 });
+test('every app route has a static shell so direct links never 404', () => {
+  const shell = read('index.html');
+  for (const r of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities'])
+    assert.equal(read(r + '.html'), shell, r);
+});
