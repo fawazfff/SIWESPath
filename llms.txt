@@ -1,0 +1,54 @@
+# SIWESPath
+
+> SIWESPath helps Nigerian students find SIWES industrial training placements, check eligibility, track applications, keep a digital logbook and generate their final report. Built by Fawaz Ibrahim in Lagos, Nigeria. Free to sign up.
+
+## Main pages
+- [Find SIWES placements](https://siwespath.vercel.app/placements)
+- [Eligibility checker](https://siwespath.vercel.app/eligibility)
+- [How it works](https://siwespath.vercel.app/how-it-works)
+- [About](https://siwespath.vercel.app/about)
+- [Contact](https://siwespath.vercel.app/contact)
+
+## SIWES guides
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-abeokuta
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-abuja
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-akure
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-benin-city
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-enugu
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-ibadan
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-ilorin
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-kaduna
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-kano
+- https://siwespath.vercel.app/guides/companies-accept-siwes-students-port-harcourt
+- https://siwespath.vercel.app/guides/companies-that-accept-siwes-students-lagos
+- https://siwespath.vercel.app/guides/how-to-find-siwes-placement-nigeria
+- https://siwespath.vercel.app/guides/how-to-get-siwes-placement-without-connection
+- https://siwespath.vercel.app/guides/how-to-write-siwes-report
+- https://siwespath.vercel.app/guides/itf-form-8-scaf-siwes-documents
+- https://siwespath.vercel.app/guides/siwes-acceptance-letter-sample
+- https://siwespath.vercel.app/guides/siwes-allowance-itf-how-it-works
+- https://siwespath.vercel.app/guides/siwes-application-letter-sample
+- https://siwespath.vercel.app/guides/siwes-cv-sample-students
+- https://siwespath.vercel.app/guides/siwes-defence-questions-answers
+- https://siwespath.vercel.app/guides/siwes-duration-6-months-guide
+- https://siwespath.vercel.app/guides/siwes-introduction-letter-sample
+- https://siwespath.vercel.app/guides/siwes-logbook-mistakes
+- https://siwespath.vercel.app/guides/siwes-logbook-sample
+- https://siwespath.vercel.app/guides/siwes-placement-accounting-students
+- https://siwespath.vercel.app/guides/siwes-placement-architecture-students
+- https://siwespath.vercel.app/guides/siwes-placement-biochemistry-students
+- https://siwespath.vercel.app/guides/siwes-placement-business-administration-students
+- https://siwespath.vercel.app/guides/siwes-placement-chemical-engineering-students
+- https://siwespath.vercel.app/guides/siwes-placement-civil-engineering-students
+- https://siwespath.vercel.app/guides/siwes-placement-computer-science-students-nigeria
+- https://siwespath.vercel.app/guides/siwes-placement-electrical-engineering-students
+- https://siwespath.vercel.app/guides/siwes-placement-engineering-students-nigeria
+- https://siwespath.vercel.app/guides/siwes-placement-food-science-students
+- https://siwespath.vercel.app/guides/siwes-placement-geology-students
+- https://siwespath.vercel.app/guides/siwes-placement-mass-communication-students
+- https://siwespath.vercel.app/guides/siwes-placement-mechanical-engineering-students
+- https://siwespath.vercel.app/guides/siwes-placement-microbiology-students
+- https://siwespath.vercel.app/guides/siwes-placement-statistics-students
+- https://siwespath.vercel.app/guides/siwes-report-abstract-sample
+- https://siwespath.vercel.app/guides/siwes-weekly-summary-sample
+- https://siwespath.vercel.app/guides/what-is-siwes

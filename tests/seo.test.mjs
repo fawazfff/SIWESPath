@@ -83,3 +83,18 @@ test('contact mailto has a recipient and homepage has no em dashes', () => {
   assert.ok(h.includes('mailto:fawazsibrahim@gmail.com'));
   assert.ok(!h.includes('\u2014'));
 });
+test('guides have breadcrumb, byline, twitter and updated date; sitemap lastmod; llms and indexnow', () => {
+  const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
+  for (const f of guides) {
+    const page = read('guides/' + f);
+    assert.ok(page.includes('BreadcrumbList'), 'breadcrumb schema ' + f);
+    assert.ok(page.includes('aria-label="Breadcrumb"'), 'visible breadcrumb ' + f);
+    assert.ok(page.includes('Written by') && page.includes('Fawaz Ibrahim'), 'byline ' + f);
+    assert.ok(page.includes('twitter:title'), 'twitter ' + f);
+    assert.ok(page.includes('dateModified'), 'dateModified ' + f);
+  }
+  assert.ok(read('sitemap.xml').includes('<lastmod>'));
+  assert.ok(read('llms.txt').includes('/guides/what-is-siwes'));
+  assert.ok(!read('index.html').includes('name="keywords"'));
+  assert.ok(read('index.html').includes('SearchAction'));
+});
