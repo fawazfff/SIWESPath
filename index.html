@@ -497,10 +497,11 @@ const pages={
 '/how-it-works':how,
 
 '/contact':contact,
+'/resources':resources,
 '/sign-in':signin,
 '/sign-up':signup,
-'/privacy':()=>simple('Privacy information','Account and data-handling details will be published before registration opens.'),
-'/terms':()=>simple('Terms of use','Terms will be published before registration opens.')
+'/privacy':()=>simple('Privacy Policy','How SIWESPath handles student data, including what AI placement matching and logbook drafting send to Gemini. Read the full policy at siwespath.vercel.app/privacy.'),
+'/terms':()=>simple('Terms of Use','Terms for using SIWESPath placement search, logbook and report tools. Read the full terms at siwespath.vercel.app/terms.')
 };
 function home(){return `
 <section class="hero"><div class="shell hero-grid"><div class="hero-copy"><p class="hero-context">For students doing industrial training in Nigeria</p><h1 class="serif">Make your<br>choice count.</h1><p>Find a suitable placement, keep your training records organised and build your final report from the work you actually complete.</p><div class="hero-actions"><a class="btn coral" href="/how-it-works" data-link>Explore the process <span class="arrow">↗</span></a><a class="text-link" href="/sign-up" data-link>Create account</a></div></div><div class="hero-art"><div class="hero-photo"><img src="https://myiuc.com/static/cms/images/ST/BTS%202.png" alt="University students collaborating on a practical engineering project" width="960" height="1080" loading="eager" fetchpriority="high" decoding="async"></div></div></div></section>
@@ -531,7 +532,7 @@ window.SIWESPathLegacyAfterRender=()=>{
  bindForms();observeReveals();
 };
 window.addEventListener('error',event=>{if(event.target&&event.target.tagName==='IMG')event.target.classList.add('image-unavailable');});
-const appManagedPaths=new Set(['/placements','/eligibility','/applications','/logbook','/reports','/profile','/sign-in','/sign-up','/privacy','/terms','/auth/callback']);
+const appManagedPaths=new Set(['/placements','/eligibility','/applications','/application-kit','/logbook','/reports','/profile','/sign-in','/sign-up','/privacy','/terms','/auth/callback','/reset-password','/admin/opportunities','/employers']);
 const currentPath=location.pathname.replace(/\/+$/,'')||'/';
 let hasStoredAuthSession=false;try{hasStoredAuthSession=Boolean(localStorage.getItem('sb-ujeyybdabqudzgvjbpiv-auth-token'));}catch{}
 if(appManagedPaths.has(currentPath)||(currentPath==='/'&&hasStoredAuthSession)){

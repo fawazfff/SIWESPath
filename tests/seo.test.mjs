@@ -14,10 +14,19 @@ test('sitemap lists public pages only', () => {
   assert.ok(!s.includes('/logbook'));
   assert.ok(!s.includes('/admin'));
 });
-test('vercel rewrite does not swallow seo files', () => {
-  const v = read('vercel.json');
-  assert.ok(v.includes('robots'));
-  assert.ok(v.includes('sitemap'));
+test('vercel rewrite serves the app shell for client routes', () => {
+  const v = JSON.parse(read('vercel.json'));
+  assert.equal(v.cleanUrls, true);
+  assert.deepEqual(v.rewrites, [{ source: '/(.*)', destination: '/index.html' }]);
+});
+test('privacy and terms are real static pages', () => {
+  const p = read('privacy.html');
+  const t = read('terms.html');
+  assert.ok(p.includes('rel="canonical" href="https://siwespath.vercel.app/privacy"'));
+  assert.ok(t.includes('rel="canonical" href="https://siwespath.vercel.app/terms"'));
+  assert.ok(p.includes('Gemini') && p.includes('fawazsibrahim@gmail.com'));
+  assert.ok(t.includes('fawazsibrahim@gmail.com'));
+  assert.ok(!p.includes('\u2014') && !t.includes('\u2014'));
 });
 test('homepage head has canonical, social and structured data', () => {
   const h = read('index.html');
@@ -44,5 +53,5 @@ test('guide pages exist with canonical and faq schema', () => {
     assert.ok(sitemap.includes('/guides/' + slug), slug);
   }
   assert.ok(read('index.html').includes('/guides/siwes-logbook-sample'));
-  assert.ok(read('vercel.json').includes('guides/'));
+  assert.ok(read('sitemap.xml').includes('/guides/'));
 });
