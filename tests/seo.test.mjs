@@ -17,7 +17,7 @@ test('sitemap lists public pages only', () => {
 test('vercel rewrite serves the app shell for client routes', () => {
   const v = JSON.parse(read('vercel.json'));
   assert.equal(v.cleanUrls, true);
-  assert.deepEqual(v.rewrites, [{ source: '/(.*)', destination: '/index.html' }]);
+  for (const r of ['/placements','/eligibility','/sign-in','/sign-up','/about','/resources','/contact','/logbook','/reports','/profile']) assert.ok(v.rewrites.some(x => x.source === r && x.destination === '/index.html'), r);
 });
 test('privacy and terms are real static pages', () => {
   const p = read('privacy.html');
