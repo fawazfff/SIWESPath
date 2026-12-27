@@ -65,7 +65,7 @@ test('every guide is in sitemap and guides index, with no em dashes', () => {
   const sitemap = read('sitemap.xml');
   const index = read('guides/index.html');
   const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
-  assert.ok(guides.length >= 42, 'guide count ' + guides.length);
+  assert.ok(guides.length >= 74, 'guide count ' + guides.length);
   for (const f of guides) {
     const slug = f.replace('.html', '');
     const page = read('guides/' + f);
@@ -97,4 +97,15 @@ test('guides have breadcrumb, byline, twitter and updated date; sitemap lastmod;
   assert.ok(read('llms.txt').includes('/guides/what-is-siwes'));
   assert.ok(!read('index.html').includes('name="keywords"'));
   assert.ok(read('index.html').includes('SearchAction'));
+});
+test('all 36 states plus FCT have a SIWES guide', () => {
+  const states = ['abia','adamawa','akwa-ibom','anambra','bauchi','bayelsa','benue','borno','cross-river','delta','ebonyi','edo','ekiti','enugu','gombe','imo','jigawa','kaduna','kano','katsina','kebbi','kogi','kwara','nasarawa','niger','ogun','ondo','osun','oyo','plateau','rivers','sokoto','taraba','yobe','zamfara'];
+  const sitemap = read('sitemap.xml');
+  for (const st of states) {
+    const page = read('guides/companies-accept-siwes-students-' + st + '.html');
+    assert.ok(page.includes('SIWES Placement in'), st);
+    assert.ok(sitemap.includes('/guides/companies-accept-siwes-students-' + st), 'sitemap ' + st);
+  }
+  assert.ok(read('guides/companies-that-accept-siwes-students-lagos.html').includes('Lagos'));
+  assert.ok(read('guides/companies-accept-siwes-students-abuja.html').includes('Abuja'));
 });
