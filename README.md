@@ -130,3 +130,5 @@ Read [docs/scale-engineering-playbook.md](docs/scale-engineering-playbook.md).
 ## Product research and opportunity automation
 
 - [50-source product and engineering research](docs/product-research-and-roadmap.md): search, matching, job-feed APIs, automation, trust, accessibility and the roadmap.
+
+<!-- Analytics enabled 2026-12-27 -->
