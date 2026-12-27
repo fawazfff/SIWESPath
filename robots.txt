@@ -9,4 +9,49 @@ Disallow: /application-kit
 Disallow: /logbook
 Disallow: /reports
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /profile
+Disallow: /applications
+Disallow: /logbook
+Disallow: /reports
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /profile
+Disallow: /applications
+Disallow: /logbook
+Disallow: /reports
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /profile
+Disallow: /applications
+Disallow: /logbook
+Disallow: /reports
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /profile
+Disallow: /applications
+Disallow: /logbook
+Disallow: /reports
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin/
+Disallow: /auth/
+Disallow: /profile
+Disallow: /applications
+Disallow: /logbook
+Disallow: /reports
+
 Sitemap: https://siwespath.vercel.app/sitemap.xml

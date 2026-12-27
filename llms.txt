@@ -84,3 +84,10 @@
 - https://siwespath.vercel.app/guides/companies-accept-siwes-students-taraba
 - https://siwespath.vercel.app/guides/companies-accept-siwes-students-yobe
 - https://siwespath.vercel.app/guides/companies-accept-siwes-students-zamfara
+- https://siwespath.vercel.app/guides/siwes-email-application-sample
+- https://siwespath.vercel.app/guides/when-to-start-applying-for-siwes
+- https://siwespath.vercel.app/guides/siwes-placement-interview-questions
+- https://siwespath.vercel.app/guides/first-week-of-siwes-what-to-expect
+- https://siwespath.vercel.app/guides/siwes-application-no-reply-what-to-do
+- https://siwespath.vercel.app/guides/siwes-presentation-slides-outline
+- [SIWESPath demo video](https://siwespath.vercel.app/demo)

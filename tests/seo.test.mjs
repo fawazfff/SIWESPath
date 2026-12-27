@@ -65,7 +65,7 @@ test('every guide is in sitemap and guides index, with no em dashes', () => {
   const sitemap = read('sitemap.xml');
   const index = read('guides/index.html');
   const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
-  assert.ok(guides.length >= 74, 'guide count ' + guides.length);
+  assert.ok(guides.length >= 80, 'guide count ' + guides.length);
   for (const f of guides) {
     const slug = f.replace('.html', '');
     const page = read('guides/' + f);
@@ -120,4 +120,16 @@ test('titles and descriptions fit search snippets, analytics present', () => {
     assert.ok(desc.length >= 110 && desc.length <= 165, f + ' desc ' + desc.length);
     assert.match(s, /_vercel\/insights\/script\.js/, f);
   }
+});
+
+test('50-article SEO batch: demo video, ai crawlers, clean sitemap', () => {
+  const demo = read('demo.html');
+  assert.ok(demo.includes('VideoObject') && demo.includes('WCfvk_WamJE'));
+  assert.ok(read('sitemap.xml').includes('video:video'));
+  assert.ok(!read('sitemap.xml').includes('<priority>'));
+  const r = read('robots.txt');
+  for (const b of ['OAI-SearchBot','PerplexityBot','Claude-SearchBot']) assert.ok(r.includes(b), b);
+  assert.ok(read('index.html').includes('lang="en-NG"'));
+  for (const s of ['siwes-email-application-sample','when-to-start-applying-for-siwes','siwes-placement-interview-questions','first-week-of-siwes-what-to-expect','siwes-application-no-reply-what-to-do','siwes-presentation-slides-outline'])
+    assert.ok(read('guides/'+s+'.html').includes('Key facts'), s);
 });
