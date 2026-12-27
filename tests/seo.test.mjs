@@ -109,3 +109,15 @@ test('all 36 states plus FCT have a SIWES guide', () => {
   assert.ok(read('guides/companies-that-accept-siwes-students-lagos.html').includes('Lagos'));
   assert.ok(read('guides/companies-accept-siwes-students-abuja.html').includes('Abuja'));
 });
+
+test('titles and descriptions fit search snippets, analytics present', () => {
+  const files = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html')).map(f => 'guides/' + f).concat(['index.html','privacy.html','terms.html']);
+  for (const f of files) {
+    const s = read(f);
+    const title = s.match(/<title>(.*?)<\/title>/)[1];
+    const desc = s.match(/name="description" content="(.*?)"/)[1];
+    assert.ok(title.length <= 65, f + ' title ' + title.length);
+    assert.ok(desc.length >= 110 && desc.length <= 165, f + ' desc ' + desc.length);
+    assert.match(s, /_vercel\/insights\/script\.js/, f);
+  }
+});

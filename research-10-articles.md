@@ -47,8 +47,8 @@ Rules: free protocol, key file at root, ping Bing Yandex Seznam Naver when URLs 
 
 - Every guide: visible breadcrumb, BreadcrumbList schema, author byline Fawaz Ibrahim, updated date, Article author Person and dateModified, Twitter card title description image, article modified time.
 - Homepage: meta keywords removed, author updated, Organization founder contact and sameAs, WebSite SearchAction to placements search, Twitter image.
-- Sitemap lastmod on all 53 URLs.
-- llms.txt with main pages and all 42 guides for AI crawlers.
+- Sitemap lastmod on all 85 URLs (74 guides, 36 states + FCT).
+- llms.txt with main pages and all 74 guides for AI crawlers.
 - IndexNow key file at root, ping after deploy.
 - Already present and verified: canonical, OG, FAQ and Article schema, internal related links, CTA, robots, favicons, manifest, image alt width height fetchpriority lazy below fold.
 
@@ -58,4 +58,11 @@ Rules: free protocol, key file at root, ping Bing Yandex Seznam Naver when URLs 
 - Bought links, fake reviews, fake stats: spam and trust risk.
 - Self-host hero images: snapshot push is text only, binary images cannot ship this route. Hero already has dimensions, eager fetchpriority high, preload, alt. Below fold image lazy.
 - SearchAction only added because placements search parameter really works.
-- Bing Webmaster and analytics setup need account sign-in, parent to arrange in Fawaz Chrome.
+- Bing Webmaster done 27 Dec (imported from Search Console, sitemap processing). Vercel Web Analytics script added to all pages, privacy page updated; dashboard enable may still be needed in Vercel project settings.
+
+## Full audit 27 Dec 2026
+- Titles shortened to 65 chars or less, descriptions 110 to 165 chars, all 74 guides plus home/privacy/terms, test enforced.
+- Privacy/terms WebPage schema and fuller descriptions. Logo width/height for CLS.
+- Private routes: robots disallow plus app.js noindex,nofollow per route.
+- Vercel Web Analytics cookieless script on every page.
+- Tests 59/59.
