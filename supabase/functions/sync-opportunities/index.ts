@@ -182,14 +182,39 @@ async function normalise(source: Source, raw: Record<string, any>): Promise<Job 
   };
 }
 
+// Bounded retry for idempotent external feed GETs only. Database writes
+// through db()/post()/patch() are never retried blindly.
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
+
+async function fetchExternal(url: string, accept: string): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: { Accept: accept, "User-Agent": "SIWESPath-OpportunitySync/1.0" },
+        redirect: "error",
+        signal: AbortSignal.timeout(TIMEOUT)
+      });
+      if (!RETRYABLE_STATUS.has(r.status) || attempt === 3) return r;
+      const retryAfter = Number(r.headers.get("retry-after"));
+      const backoff = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 2000)
+        : 250 * 2 ** (attempt - 1) + Math.random() * 250;
+      await r.text().catch(() => "");
+      await new Promise((resolve) => setTimeout(resolve, backoff));
+    } catch (error) {
+      lastError = error;
+      if (attempt === 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** (attempt - 1) + Math.random() * 250));
+    }
+  }
+  throw lastError;
+}
+
 async function fetchJson(url: string): Promise<any> {
   const safe = safeUrl(url);
   if (!safe) throw new Error("Source API URL is not safe HTTPS.");
-  const r = await fetch(safe, {
-    headers: { Accept: "application/json", "User-Agent": "SIWESPath-OpportunitySync/1.0" },
-    redirect: "error",
-    signal: AbortSignal.timeout(TIMEOUT)
-  });
+  const r = await fetchExternal(safe, "application/json");
   if (!r.ok) throw new Error("Feed returned HTTP " + r.status + ".");
   const text = await r.text();
   if (text.length > MAX_BYTES) throw new Error("Feed exceeded the 2 MB safety limit.");
@@ -199,11 +224,7 @@ async function fetchJson(url: string): Promise<any> {
 async function fetchRss(url: string) {
   const safe = safeUrl(url);
   if (!safe) throw new Error("RSS source must be HTTPS and publicly reachable.");
-  const r = await fetch(safe, {
-    headers: { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml", "User-Agent": "SIWESPath-OpportunitySync/1.0" },
-    redirect: "error",
-    signal: AbortSignal.timeout(TIMEOUT)
-  });
+  const r = await fetchExternal(safe, "application/rss+xml, application/atom+xml, application/xml, text/xml");
   if (!r.ok) throw new Error("RSS feed returned HTTP " + r.status + ".");
   const xml = await r.text();
   if (xml.length > MAX_BYTES || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error("RSS feed is too large or contains unsupported XML declarations.");

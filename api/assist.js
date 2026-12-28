@@ -6,12 +6,39 @@ const DATABASE_TIMEOUT_MS = 8000;
 const GEMINI_TIMEOUT_MS = 30000;
 const MAX_REQUEST_BYTES = 32000;
 
+// Bounded retry for idempotent requests only (GETs). Never use this for the
+// quota RPC or the Gemini POST: retrying those could double-count usage or
+// double-bill a generation. Retries on 429/502/503/504 and network/timeout
+// errors, with exponential backoff plus jitter, honouring Retry-After.
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function fetchWithRetry(url, options = {}, { attempts = 3, timeoutMs = DATABASE_TIMEOUT_MS, baseDelayMs = 250 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+      if (!RETRYABLE_STATUS.has(response.status) || attempt === attempts) return response;
+      const retryAfter = Number(response.headers?.get?.('retry-after'));
+      const backoff = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 2000)
+        : baseDelayMs * 2 ** (attempt - 1) + Math.random() * baseDelayMs;
+      await response.text?.().catch(() => '');
+      await sleep(backoff);
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) throw error;
+      await sleep(baseDelayMs * 2 ** (attempt - 1) + Math.random() * baseDelayMs);
+    }
+  }
+  throw lastError;
+}
+
 async function verifyUser(auth) {
   if (!auth.startsWith('Bearer ')) return null;
-  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
-    headers: { Authorization: auth, apikey: SUPABASE_KEY },
-    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS)
-  });
+  const response = await fetchWithRetry(SUPABASE_URL + '/auth/v1/user', {
+    headers: { Authorization: auth, apikey: SUPABASE_KEY }
+  }, { timeoutMs: AUTH_TIMEOUT_MS });
   if (!response.ok) return null;
   return response.json();
 }
@@ -76,12 +103,12 @@ async function callGemini(prompt, jsonMode = false) {
 async function loadReportSource(auth, userId) {
   const headers = { Authorization: auth, apikey: SUPABASE_KEY };
   const base = SUPABASE_URL + '/rest/v1/';
-  const requestOptions = { headers, signal: AbortSignal.timeout(DATABASE_TIMEOUT_MS) };
+  const requestOptions = { headers };
 
   const [profileRes, entriesRes, summariesRes] = await Promise.all([
-    fetch(base + 'profiles?select=full_name,institution,department,course_of_study,level,organisation,supervisor_name,start_date&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', requestOptions),
-    fetch(base + 'entries?select=entry_date,raw_input,formal_entry,tools,skills&user_id=eq.' + encodeURIComponent(userId) + '&order=entry_date.asc&limit=80', requestOptions),
-    fetch(base + 'weekly_summaries?select=week_start,summary&user_id=eq.' + encodeURIComponent(userId) + '&order=week_start.asc&limit=30', requestOptions)
+    fetchWithRetry(base + 'profiles?select=full_name,institution,department,course_of_study,level,organisation,supervisor_name,start_date&user_id=eq.' + encodeURIComponent(userId) + '&limit=1', requestOptions),
+    fetchWithRetry(base + 'entries?select=entry_date,raw_input,formal_entry,tools,skills&user_id=eq.' + encodeURIComponent(userId) + '&order=entry_date.asc&limit=80', requestOptions),
+    fetchWithRetry(base + 'weekly_summaries?select=week_start,summary&user_id=eq.' + encodeURIComponent(userId) + '&order=week_start.asc&limit=30', requestOptions)
   ]);
 
   if (!profileRes.ok || !entriesRes.ok || !summariesRes.ok) {
@@ -130,9 +157,9 @@ function safePublicUrl(value) {
 
 async function loadPlacementMatchSource(auth, userId, filters, studentNote) {
   const headers = { Authorization: auth, apikey: SUPABASE_KEY };
-  const profileResponse = await fetch(
+  const profileResponse = await fetchWithRetry(
     SUPABASE_URL + '/rest/v1/profiles?select=course_of_study,department,level,cgpa,cgpa_scale,preferred_state,state,siwes_duration_months,service_status&user_id=eq.' + encodeURIComponent(userId) + '&limit=1',
-    { headers, signal: AbortSignal.timeout(DATABASE_TIMEOUT_MS) }
+    { headers }
   );
   if (!profileResponse.ok) {
     throw new Error('Could not load your student profile. Check your session and try again.');

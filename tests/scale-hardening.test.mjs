@@ -23,7 +23,11 @@ test('AI quota is consumed before report records are loaded', () => {
 });
 
 test('AI upstream calls have explicit timeouts and the endpoint rejects oversized requests', () => {
-  assert.match(api, /AbortSignal\.timeout\(AUTH_TIMEOUT_MS\)/);
+  // Idempotent GETs go through fetchWithRetry, which applies a fresh
+  // AbortSignal.timeout(timeoutMs) per attempt; auth passes its own budget.
+  assert.match(api, /AbortSignal\.timeout\(timeoutMs\)/);
+  assert.match(api, /timeoutMs: AUTH_TIMEOUT_MS/);
+  assert.match(api, /timeoutMs = DATABASE_TIMEOUT_MS/);
   assert.match(api, /AbortSignal\.timeout\(DATABASE_TIMEOUT_MS\)/);
   assert.match(api, /AbortSignal\.timeout\(GEMINI_TIMEOUT_MS\)/);
   assert.match(api, /MAX_REQUEST_BYTES/);
