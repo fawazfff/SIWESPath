@@ -26,13 +26,13 @@ test('seed data is clean: no UK directory row, programmes have employer links', 
   const seasons = JSON.parse(read('data/seasons.json'));
   assert.equal(seasons.length, 12);
 });
-test('new routes wired with shells, rewrites and sitemap', () => {
+test('new routes wired with shells and sitemap', () => {
   const app = read('app.js'); const vercel = JSON.parse(read('vercel.json')); const sitemap = read('sitemap.xml');
   for (const r of ['seasons', 'directory', 'prep', 'cv-builder', 'mentors']) {
     assert.ok(app.includes("'/" + r + "':features."), r);
-    assert.ok(vercel.rewrites.some(x => x.source === '/' + r), r);
+    assert.ok(!(vercel.rewrites||[]).some(x => x.source === '/' + r), 'no rewrite shadowing shell ' + r);
     assert.ok(sitemap.includes('https://siwespath.vercel.app/' + r), r);
-    assert.equal(read(r + '.html'), read('index.html'), r);
+    assert.equal(read(r + '.html').split('</head>')[1], read('index.html').split('</head>')[1], r);
   }
 });
 test('mentors page invents no mentors; prep questions are original sets', () => {

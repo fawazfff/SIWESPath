@@ -24,13 +24,10 @@ test('cache headers: auth, private routes and API are never cached', () => {
   }
 });
 
-test('rewrites for all 17 app routes are still present', () => {
-  const sources = new Set(vercel.rewrites.map((r) => r.source));
-  for (const route of ['/placements', '/eligibility', '/applications', '/application-kit',
-    '/logbook', '/reports', '/profile', '/sign-in', '/sign-up', '/about', '/how-it-works',
-    '/resources', '/contact', '/employers', '/reset-password', '/auth/callback',
-    '/admin/opportunities']) {
-    assert.ok(sources.has(route), route);
+test('app routes serve per-route shells, no index rewrite shadowing', () => {
+  assert.ok(!(vercel.rewrites || []).some((r) => r.destination === '/index.html'));
+  for (const route of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities']) {
+    assert.ok(read(route + '.html').includes('</html>'), route);
   }
 });
 

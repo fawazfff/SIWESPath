@@ -14,10 +14,20 @@ test('sitemap lists public pages only', () => {
   assert.ok(!s.includes('/logbook'));
   assert.ok(!s.includes('/admin'));
 });
-test('vercel rewrite serves the app shell for client routes', () => {
+test('cleanUrls serve per-route shells with unique static meta', () => {
   const v = JSON.parse(read('vercel.json'));
   assert.equal(v.cleanUrls, true);
-  for (const r of ['/placements','/eligibility','/sign-in','/sign-up','/about','/resources','/contact','/logbook','/reports','/profile']) assert.ok(v.rewrites.some(x => x.source === r && x.destination === '/index.html'), r);
+  // No rewrite to index.html: it would serve the homepage title/canonical on every route.
+  assert.ok(!(v.rewrites||[]).some(x => x.destination === '/index.html'));
+  const titles = new Set();
+  for (const r of ['placements','directory','seasons','prep','cv-builder','mentors','eligibility','how-it-works','about','resources','contact','employers']) {
+    const page = read(r + '.html');
+    assert.ok(page.includes('rel="canonical" href="https://siwespath.vercel.app/' + r + '"'), 'canonical ' + r);
+    assert.ok(page.includes('hreflang="en-NG"'), 'hreflang ' + r);
+    const title = page.match(/<title>([^<]*)<\/title>/)[1];
+    assert.ok(!titles.has(title), 'duplicate title ' + r); titles.add(title);
+  }
+  for (const r of ['applications','logbook','profile','reports']) assert.ok(read(r + '.html').includes('noindex,nofollow'), 'noindex ' + r);
 });
 test('privacy and terms are real static pages', () => {
   const p = read('privacy.html');
@@ -56,9 +66,9 @@ test('guide pages exist with canonical and faq schema', () => {
   assert.ok(read('sitemap.xml').includes('/guides/'));
 });
 test('every app route has a static shell so direct links never 404', () => {
-  const shell = read('index.html');
+  const body = read('index.html').split('</head>')[1];
   for (const r of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities','seasons','directory','prep','cv-builder','mentors'])
-    assert.equal(read(r + '.html'), shell, r);
+    assert.equal(read(r + '.html').split('</head>')[1], body, r);
 });
 import { readdirSync } from 'node:fs';
 test('every guide is in sitemap and guides index, with no em dashes', () => {
