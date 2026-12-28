@@ -35,8 +35,8 @@ export function makeFeatures(H) {
       (p.levels?.length ? '<span><b>Levels:</b> ' + p.levels.map(l => l + 'L').join(', ') + '</span>' : '') +
       (p.closing_date ? '<span><b>Deadline:</b> ' + fmt(p.closing_date) + '</span>' : '<span><b>Deadline:</b> Not published, check employer page</span>') + (p.last_checked ? '<span><b>Last checked:</b> ' + fmt(p.last_checked) + '</span>' : '') + '</div>' +
       '<div class="placement-actions">' + countdownChip(esc, p.closing_date) +
-      ((apply && p.status === 'open') ? '<a class="text-link" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">See how to apply ↗</a>' : (p.status !== 'open' ? '<a class="text-link" href="/seasons" data-link>See when it opens again ↗</a>' : '')) +
-      '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(p.company) + '&role=' + encodeURIComponent(p.role) + '" data-link>Prepare application ↗</a>' +
+      ((apply && p.status === 'open') ? '<a class="text-link" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">See how to apply</a>' : (p.status !== 'open' ? '<a class="text-link" href="/seasons" data-link>See when it opens again</a>' : '')) +
+      '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(p.company) + '&role=' + encodeURIComponent(p.role) + '" data-link>Prepare application</a>' +
       '<button class="btn light remind-btn" type="button" data-remind="' + esc(p.company) + '">Save to my list</button></div></article>';
   }
   function bindReminders(root = document) {
@@ -139,10 +139,10 @@ export function makeFeatures(H) {
         '<article class="placement-row"><div class="placement-meta"><span>' + esc(x.course_area || 'Course not stated') + '</span><span>' + esc(x.state || '') + '</span></div><h3>' + esc(x.company) + '</h3>' +
         '<p>' + esc([x.address, x.city].filter(Boolean).join(', ') || 'Address not listed') + '</p>' +
         '<div class="placement-actions">' +
-        (x.url && safeUrl(x.url) ? '<a class="text-link" href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener noreferrer">Application / website ↗</a>' : '') +
-        (x.email ? '<a class="text-link" href="mailto:' + esc(x.email) + '?subject=' + encodeURIComponent('SIWES placement enquiry') + '">Email organisation ↗</a>' : '') +
-        (x.phone ? '<a class="text-link" href="tel:' + esc(String(x.phone).replace(/[^+0-9]/g, '')) + '">Call organisation ↗</a>' : '') +
-        '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(x.company) + '" data-link>Draft an enquiry ↗</a></div>' +
+        (x.url && safeUrl(x.url) ? '<a class="text-link" href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener noreferrer">Application / website</a>' : '') +
+        (x.email ? '<a class="text-link" href="mailto:' + esc(x.email) + '?subject=' + encodeURIComponent('SIWES placement enquiry') + '">Email organisation</a>' : '') +
+        (x.phone ? '<a class="text-link" href="tel:' + esc(String(x.phone).replace(/[^+0-9]/g, '')) + '">Call organisation</a>' : '') +
+        '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(x.company) + '" data-link>Draft an enquiry</a></div>' +
         '</article>').join('') + '</div>'
         : '<div class="empty-state"><b>No companies match your search.</b><p>Try a shorter name, another state, or clear the course filter.</p></div>') +
         '<div class="directory-pagination"><span class="form-note">Page ' + (page + 1) + ' of ' + Math.max(1, Math.ceil(filtered.length / PAGE)) + '</span><div>' +
@@ -230,7 +230,7 @@ export function makeFeatures(H) {
         const score = questions.filter((q, n) => answers[n] === q.answer).length;
         host.innerHTML = '<div class="workbench"><h3>You scored ' + score + ' / ' + questions.length + '</h3><p>' +
           (score >= 8 ? 'Strong. Keep the pace and try another section.' : score >= 5 ? 'Getting there. Read the explanations below, then retry.' : 'This is what practice is for. Read each explanation, then try again.') + '</p>' +
-          '<div class="chip-row"><button type="button" class="btn coral" onclick="location.reload()">Try another section</button></div>' + questions.map((q, n) => '<div class="prep-review"><b>' + (n + 1) + '. ' + (answers[n] === q.answer ? 'Correct' : 'Not quite') + '</b><p>' + esc(q.q).replace(/\n/g, '<br>') + '</p><p>Answer: <b>' + esc(q.options[q.answer]) + '</b>' + (answers[n] !== null && answers[n] !== q.answer ? ' · You chose: ' + esc(q.options[answers[n]]) : answers[n] === null ? ' · You skipped this' : '') + '</p><p class="muted">' + esc(q.why) + '</p></div>').join('') + '</div>';
+          '<div class="chip-row"><button type="button" class="btn coral" onclick="location.reload()">Try another section</button></div>' + questions.map((q, n) => '<div class="prep-review"><b>' + (n + 1) + '. ' + (answers[n] === q.answer ? 'Correct' : 'Not quite') + '</b><p>' + esc(q.q).replace(/\n/g, '<br>') + '</p><p>Answer: <b>' + esc(q.options[q.answer]) + '</b>' + (answers[n] !== null && answers[n] !== q.answer ? '. You chose: ' + esc(q.options[answers[n]]) : answers[n] === null ? '. You skipped this' : '') + '</p><p class="muted">' + esc(q.why) + '</p></div>').join('') + '</div>';
         window.scrollTo(0, host.offsetTop - 90);
       };
       const paint = () => {
@@ -239,7 +239,7 @@ export function makeFeatures(H) {
           '<p class="prep-question">' + esc(q.q).replace(/\n/g, '<br>') + '</p><div class="prep-options">' +
           q.options.map((o, n) => '<button type="button" aria-pressed="' + (answers[i] === n) + '" class="btn light prep-option' + (answers[i] === n ? ' active' : '') + '" data-opt="' + n + '">' + esc(o) + '</button>').join('') + '</div>' +
           '<div class="prep-nav"><button type="button" class="btn light" id="prep-back" ' + (i === 0 ? 'disabled' : '') + '>Back</button>' +
-          (i < questions.length - 1 ? '<button type="button" class="btn coral" id="prep-next">Next ↗</button>' : '<button type="button" class="btn coral" id="prep-finish">Finish and score ↗</button>') + '</div></div>';
+          (i < questions.length - 1 ? '<button type="button" class="btn coral" id="prep-next">Next</button>' : '<button type="button" class="btn coral" id="prep-finish">Finish and score</button>') + '</div></div>';
         const tick = () => { const el = document.querySelector('#prep-timer'); if (el) el.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left'; };
         tick();
         host.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => { answers[i] = Number(o.dataset.opt); host.querySelectorAll('[data-opt]').forEach(x=>{x.classList.toggle('active',x===o);x.setAttribute('aria-pressed',String(x===o));}); });
@@ -269,7 +269,7 @@ export function makeFeatures(H) {
       '<label class="app-field"><span>Skills (comma separated)</span><textarea name="skills" rows="2" placeholder="e.g. Excel, Python, AutoCAD, report writing"></textarea></label>' +
       '<label class="app-field"><span>Experience or projects (one per line, only what is true)</span><textarea name="experience" rows="4" placeholder="e.g. Built a class attendance spreadsheet used by 40 students"></textarea></label>' +
       '<label class="app-field"><span>What you want to learn (2 lines)</span><textarea name="objective" rows="2" placeholder="e.g. I want practical experience in network support and to learn how a real IT team works."></textarea></label>' +
-      '<div class="prep-nav"><button class="btn coral" type="submit">Build my CV ↗</button><button class="btn light" type="button" id="cv-print" disabled>Build first, then print</button></div><div id="cv-feedback"></div></form>' +
+      '<div class="prep-nav"><button class="btn coral" type="submit">Build my CV</button><button class="btn light" type="button" id="cv-print" disabled>Build first, then print</button></div><div id="cv-feedback"></div></form>' +
       '<div><div id="cv-score"></div><div id="cv-preview" class="cv-preview"><p class="muted">Your CV preview will appear here.</p></div></div></div>'));
     document.querySelector('#cv-form').onsubmit = e => {
       e.preventDefault();
@@ -282,9 +282,9 @@ export function makeFeatures(H) {
         (missing.length ? 'Still missing: ' + esc(missing.join(', ')) + '. A CV with gaps is fine, a CV with invented experience is not.' : 'Complete. Review every line before you send it anywhere.') + '</p></div>';
       const lines = s => s.split('\n').map(x => x.trim()).filter(Boolean);
       document.querySelector('#cv-preview').innerHTML =
-        '<h2>' + esc(get('full_name') || 'Your name') + '</h2><p class="cv-contact">' + esc([get('email'), get('phone'), get('state')].filter(Boolean).join(' · ')) + '</p>' +
+        '<h2>' + esc(get('full_name') || 'Your name') + '</h2><p class="cv-contact">' + esc([get('email'), get('phone'), get('state')].filter(Boolean).join(', ')) + '</p>' +
         (get('objective') ? '<h4>Objective</h4><p>' + esc(get('objective')) + '</p>' : '') +
-        '<h4>Education</h4><p>' + esc([get('course'), get('institution')].filter(Boolean).join(', ')) + (get('level') ? ' · ' + esc(String(get('level')).replace(/l$/i,'')) + ' level' : '') + (get('cgpa') ? ' · CGPA ' + esc(get('cgpa')) : '') + '</p>' +
+        '<h4>Education</h4><p>' + esc([get('course'), get('institution')].filter(Boolean).join(', ')) + (get('level') ? '. ' + esc(String(get('level')).replace(/l$/i,'')) + ' level' : '') + (get('cgpa') ? '. CGPA ' + esc(get('cgpa')) : '') + '</p>' +
         (get('skills') ? '<h4>Skills</h4><p>' + esc(get('skills')) + '</p>' : '') +
         (get('experience') ? '<h4>Experience and projects</h4><ul>' + lines(get('experience')).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
         '<p class="cv-foot">Available for SIWES industrial training. Placement letter available on request.</p>';
@@ -301,8 +301,8 @@ export function makeFeatures(H) {
   function mentorsPage() {
     render(shell('Mentors', 'Mentors are coming soon.', 'We are finding past SIWES students to help you: people who got placements, sat the tests and finished their logbooks. No fake profiles. When mentors are checked, they will show on this page. Join the list now.',
       '<div class="step-list">' +
-      '<article class="step-card"><span>For students</span><h3>Ask for a mentor</h3><p>Tell us your course, where you want to train and what you are stuck on: finding a placement, aptitude tests, interviews or your logbook. We match you when a suitable mentor is available.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('SIWESPath mentor request') + '&body=' + encodeURIComponent('Name:\nCourse and level:\nInstitution:\nWhere I want to train:\nWhat I need help with:') + '">Request a mentor by email ↗</a><p class="form-note">No email app? Write to fawazsibrahim@gmail.com. We read every message and reply when a mentor matches.</p></article>' +
-      '<article class="step-card"><span>For past students</span><h3>Become a mentor</h3><p>Finished SIWES in the last three years? Thirty minutes of your experience can save a student months of guessing. Tell us where you trained and what you can help with.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('I want to mentor on SIWESPath') + '&body=' + encodeURIComponent('Name:\nWhere I did SIWES:\nCourse:\nWhat I can help with:\nAvailability:') + '">Volunteer as a mentor ↗</a><p class="form-note">Or write to fawazsibrahim@gmail.com.</p></article>' +
+      '<article class="step-card"><span>For students</span><h3>Ask for a mentor</h3><p>Tell us your course, where you want to train and what you are stuck on: finding a placement, aptitude tests, interviews or your logbook. We match you when a suitable mentor is available.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('SIWESPath mentor request') + '&body=' + encodeURIComponent('Name:\nCourse and level:\nInstitution:\nWhere I want to train:\nWhat I need help with:') + '">Request a mentor by email</a><p class="form-note">No email app? Write to fawazsibrahim@gmail.com. We read every message and reply when a mentor matches.</p></article>' +
+      '<article class="step-card"><span>For past students</span><h3>Become a mentor</h3><p>Finished SIWES in the last three years? Thirty minutes of your experience can save a student months of guessing. Tell us where you trained and what you can help with.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('I want to mentor on SIWESPath') + '&body=' + encodeURIComponent('Name:\nWhere I did SIWES:\nCourse:\nWhat I can help with:\nAvailability:') + '">Volunteer as a mentor</a><p class="form-note">Or write to fawazsibrahim@gmail.com.</p></article>' +
       '<article class="step-card"><span>Stay safe</span><h3>How it will work</h3><p>Free 30-minute sessions, matched by course and industry. Mentors are verified past students, sessions are for guidance only, and nobody can sell you a placement. Anyone asking for money for a placement is not from SIWESPath.</p></article></div>'));
   }
 
