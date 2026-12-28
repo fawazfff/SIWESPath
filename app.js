@@ -705,7 +705,8 @@ document.addEventListener('click',async e=>{
 
 window.addEventListener('popstate',()=>runRoute(location.pathname));
 function syncNavigation(session){
- const links=session?[['/placements','Placements'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep'],['/applications','Applications'],['/logbook','Digital logbook']]:[['/placements','Placements'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep'],['/logbook','Digital logbook']];
+ const topLinks=[['/placements','Placements'],['/placements?cat=graduates','Graduate programmes'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep']];
+ const links=session?topLinks.concat([['/applications','Applications'],['/logbook','Digital logbook']]):topLinks.concat([['/logbook','Digital logbook']]);
  document.querySelector('.nav-links').innerHTML=links.map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
  document.querySelector('.mobile-nav').innerHTML=(session?links.concat([['/profile','My account']]):links.concat([['/how-it-works','How it works'],['/sign-in','Sign in'],['/sign-up','Create account']])).map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
  let account=document.querySelector('#account-nav');

@@ -58,6 +58,7 @@ export function makeFeatures(H) {
       const paint = filter => {
         let rows = programmes.slice();
         if (['siwes','graduate','trainee','nysc'].includes(filter)) rows = rows.filter(p => (p.category || 'siwes') === filter);
+        if (filter === 'graduates') rows = rows.filter(p => ['graduate','trainee','nysc'].includes(p.category));
         if (filter === 'open') rows = rows.filter(p => p.status === 'open' && p.verified !== false);
         if (filter === 'paid') rows = rows.filter(p => p.paid);
         if (filter === 'closing') rows = rows.filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0 && d <= 30; })
@@ -67,15 +68,17 @@ export function makeFeatures(H) {
           : '<div class="empty-state"><b>Nothing in this filter right now.</b><p>Try another filter, or check the application seasons page for when rounds usually open.</p></div>';
         bindReminders(host);
       };
+      const requested = new URLSearchParams(location.search).get('cat');
+      const initialFilter = ['siwes','graduates','graduate','trainee','nysc','open','paid','closing'].includes(requested) ? requested : 'all';
       host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Verified programmes link straight to the employer. Rows marked Lead came from opportunity sites, so verify on the employer page before you apply or pay anyone anything.</p>' +
         '<div class="chip-row" role="group" aria-label="Programme filters">' +
-        [['all', 'All'], ['siwes', 'SIWES'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC'], ['open', 'Open now'], ['paid', 'Paid'], ['closing', 'Closing in 30 days']].map(([k, label], i) =>
-          '<button type="button" class="btn light chip-btn' + (i === 0 ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
+        [['all', 'All'], ['siwes', 'SIWES'], ['graduates', 'Graduate programmes'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC'], ['open', 'Open now'], ['paid', 'Paid'], ['closing', 'Closing in 30 days']].map(([k, label], i) =>
+          '<button type="button" class="btn light chip-btn' + (k === initialFilter ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
       host.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
         host.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('active', x === b));
         paint(b.dataset.filter);
       });
-      paint('all');
+      paint(initialFilter);
     } catch { host.innerHTML = '<h2>SIWES and graduate programmes</h2>' + msg('Programmes could not load. Please refresh.', true); }
   }
 

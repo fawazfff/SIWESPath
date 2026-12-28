@@ -52,3 +52,12 @@ test('graduate expansion: categories present, leads labelled unverified', () => 
   assert.match(f, /Graduate trainee/);
   assert.match(f, /Lead, verify first/);
 });
+test('top nav puts placements, graduate programmes, directory, seasons, test prep first', () => {
+  const index = read('index.html'); const app = read('app.js');
+  for (const label of ['Placements', 'Graduate programmes', 'Directory', 'Seasons', 'Test prep']) {
+    assert.ok(index.includes('>' + label + '</a>'), label);
+    assert.ok(app.includes("'" + label + "'"), label);
+  }
+  assert.ok(index.includes('top-quick-links'));
+  assert.ok(index.includes('/placements?cat=graduates'));
+});
