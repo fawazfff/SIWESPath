@@ -32,7 +32,7 @@ const btn = (s) => `<button class="btn coral" type="submit">${s} <span class="ar
 const features = makeFeatures({ esc, shell, render, supabase, userNow, getStudentProfile, fmt, safeUrl, msg });
 function setPage(path,html){history.pushState({},'',path);if(html)render(html);window.scrollTo({top:0,behavior:'instant'});}
 const PAGE_META={
- '/':['SIWESPath | Find SIWES Placements in Nigeria, Logbook & Final Report','SIWESPath helps Nigerian students find industrial training placements with AI matching, prepare applications, draft logbook entries from rough notes and complete their SIWES reports.'],
+ '/':['SIWESPath | SIWES & Graduate Programmes in Nigeria','Find SIWES placements, graduate internships, graduate trainee programmes and NYSC roles in Nigeria. Track applications, logbook and final report.'],
  '/placements':['SIWES Placements and Graduate Programmes in Nigeria | SIWESPath','Search SIWES placements, graduate internships, graduate trainee programmes and NYSC roles across Nigeria by state and course, with AI matching against your profile.'],
  '/eligibility':['SIWES Eligibility Checker | SIWESPath','Check whether your course, level and SIWES duration fit published placement requirements before you apply.'],
  '/how-it-works':['How SIWESPath Works | Placements, Logbook and Report','From finding a SIWES placement to applications, daily logbook entries and your final report, in one workspace for Nigerian students.'],

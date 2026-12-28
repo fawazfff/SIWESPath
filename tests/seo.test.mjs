@@ -33,7 +33,7 @@ test('homepage head has canonical, social and structured data', () => {
   assert.match(h, /rel="canonical" href="https:\/\/siwespath\.vercel\.app\/"/);
   assert.match(h, /property="og:title"/);
   assert.match(h, /application\/ld\+json/);
-  assert.match(h, /Find SIWES Placements in Nigeria/);
+  assert.match(h, /SIWES &amp; Graduate Programmes in Nigeria/);
   assert.match(h, /<noscript>/);
 });
 test('per-route meta updates title and canonical', () => {
