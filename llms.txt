@@ -8,6 +8,11 @@
 - [How it works](https://siwespath.vercel.app/how-it-works)
 - [About](https://siwespath.vercel.app/about)
 - [Contact](https://siwespath.vercel.app/contact)
+- [Companies that take students](https://siwespath.vercel.app/directory)
+- [When applications open](https://siwespath.vercel.app/seasons)
+- [Aptitude test practice](https://siwespath.vercel.app/prep)
+- [CV builder](https://siwespath.vercel.app/cv-builder)
+- [All guides](https://siwespath.vercel.app/guides)
 
 ## Graduate programmes
 - [Graduate internships in Nigeria](https://siwespath.vercel.app/guides/graduate-internships-nigeria)
