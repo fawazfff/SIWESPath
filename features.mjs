@@ -28,23 +28,23 @@ export function makeFeatures(H) {
   function programmeCard(p) {
     const apply = safeUrl(p.apply_url);
     const CAT = { siwes: 'SIWES / student', graduate: 'Graduate internship', trainee: 'Graduate trainee', nysc: 'NYSC' };
-    return '<article class="placement-row"><div class="placement-meta"><span>' + esc(CAT[p.category] || 'SIWES / student') + '</span><span>' + esc(p.location || 'Nigeria') + '</span>' + (p.verified === false ? '<span>Lead, verify first</span>' : '<span>Employer route</span>') + '<span>' + esc(p.status_label || p.status) + '</span>' + (p.paid ? '<span>Paid</span>' : '') + '</div>' +
-      '<h2>' + esc(p.company) + '</h2><h3>' + esc(p.role) + '</h3>' +
+    return '<article class="placement-row"><div class="placement-meta"><span>' + esc(CAT[p.category] || 'SIWES / student') + '</span><span>' + esc(p.location || 'Nigeria') + '</span>' + (p.verified === false ? '<span>From a job site. Check the company page first</span>' : '<span>Company page</span>') + '<span>' + esc(p.status_label || p.status) + '</span>' + (p.paid ? '<span>Paid</span>' : '') + '</div>' +
+      '<h3>' + esc(p.company) + '</h3><p class="placement-role"><b>' + esc(p.role) + '</b></p>' +
       (p.eligibility ? '<p><b>Who can apply:</b> ' + esc(p.eligibility) + '</p>' : '') +
       '<div class="placement-details"><span><b>Stipend:</b> ' + esc(p.stipend || 'Not stated') + '</span>' +
       (p.levels?.length ? '<span><b>Levels:</b> ' + p.levels.map(l => l + 'L').join(', ') + '</span>' : '') +
       (p.closing_date ? '<span><b>Deadline:</b> ' + fmt(p.closing_date) + '</span>' : '<span><b>Deadline:</b> Not published, check employer page</span>') + '</div>' +
       '<div class="placement-actions">' + countdownChip(esc, p.closing_date) +
-      (apply ? '<a class="text-link" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">Apply on employer page ↗</a>' : '') +
+      ((apply && p.status === 'open') ? '<a class="text-link" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">See how to apply ↗</a>' : (p.status !== 'open' ? '<a class="text-link" href="/seasons" data-link>See when it opens again ↗</a>' : '')) +
       '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(p.company) + '&role=' + encodeURIComponent(p.role) + '" data-link>Prepare application ↗</a>' +
-      '<button class="btn light remind-btn" type="button" data-remind="' + esc(p.company) + '">Remind me</button></div></article>';
+      '<button class="btn light remind-btn" type="button" data-remind="' + esc(p.company) + '">Save to my list</button></div></article>';
   }
   function bindReminders(root = document) {
     root.querySelectorAll('[data-remind]').forEach(b => b.onclick = () => {
       let saved = []; try { saved = JSON.parse(localStorage.getItem('siwespath-reminders') || '[]'); } catch {}
       if (!saved.includes(b.dataset.remind)) saved.push(b.dataset.remind);
       try { localStorage.setItem('siwespath-reminders', JSON.stringify(saved)); } catch {}
-      b.textContent = 'Reminder saved on this device ✓'; b.disabled = true;
+      b.textContent = 'Saved on this phone ✓'; b.disabled = true;
     });
   }
 
@@ -65,17 +65,17 @@ export function makeFeatures(H) {
           .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
         host.querySelector('#curated-list').innerHTML = rows.length
           ? '<div class="placement-list">' + rows.map(programmeCard).join('') + '</div>'
-          : '<div class="empty-state"><b>Nothing in this filter right now.</b><p>Try another filter, or check the application seasons page for when rounds usually open.</p></div>';
+          : '<div class="empty-state"><b>Nothing here right now.</b><p>Try another filter above, or see when applications usually open.</p><a class="btn coral" href="/seasons" data-link>When to apply</a></div>';
         bindReminders(host);
       };
       const requested = new URLSearchParams(location.search).get('cat');
       const initialFilter = ['siwes','graduates','graduate','trainee','nysc','open','paid','closing'].includes(requested) ? requested : 'all';
-      host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Verified programmes link straight to the employer. Rows marked Lead came from opportunity sites, so verify on the employer page before you apply or pay anyone anything.</p>' +
+      host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Programmes marked Company page link straight to the company. Ones marked From a job site need a check on the company page before you apply. Never pay anyone for a placement.</p>' +
         '<div class="chip-row" role="group" aria-label="Programme filters">' +
         [['all', 'All'], ['siwes', 'SIWES'], ['graduates', 'Graduate programmes'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC'], ['open', 'Open now'], ['paid', 'Paid'], ['closing', 'Closing in 30 days']].map(([k, label], i) =>
-          '<button type="button" class="btn light chip-btn' + (k === initialFilter ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
+          '<button type="button" aria-pressed="' + (k === initialFilter) + '" class="btn light chip-btn' + (k === initialFilter ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
       host.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
-        host.querySelectorAll('[data-filter]').forEach(x => x.classList.toggle('active', x === b));
+        host.querySelectorAll('[data-filter]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
         paint(b.dataset.filter);
       });
       paint(initialFilter);
@@ -88,28 +88,31 @@ export function makeFeatures(H) {
     const thisMonth = new Date().getMonth();
     const closing = programmes.filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0; })
       .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
-    const byMonth = months.map((m, i) => {
+    const ordered = months.map((m,i)=>i).slice(thisMonth).concat(months.map((m,i)=>i).slice(0,thisMonth));
+    const emptyMonths = [];
+    const byMonth = ordered.map(i => {
+      const m = months[i];
       const entries = seasons.filter(s => s.month_index === i);
+      if (!entries.length) { emptyMonths.push(m); return ''; }
       return '<article class="season-card' + (i === thisMonth ? ' current' : '') + '"><h3>' + m + (i === thisMonth ? ' <span class="deadline-chip soon">This month</span>' : '') + '</h3>' +
-        (entries.length ? entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b><p>' + esc(s.note) + '</p><button class="btn light remind-btn" type="button" data-remind="' + esc(s.programme) + '">Remind me</button></div>').join('')
-          : '<p class="muted">No regular round we track opens this month yet.</p>') + '</article>';
-    }).join('');
-    render(shell('Application seasons', 'Know when rounds usually open.', 'Big companies run SIWES and graduate programme applications in seasons. Miss the window and you wait months. This calendar shows when tracked programmes usually open, based on past rounds. Always confirm the current round on the employer page.',
-      '<section class="discovery-section"><h2>Closing soon</h2><p class="form-note">Only programmes with a published closing date appear here. No date, no countdown, we will not guess one for you.</p>' +
-      (closing.length ? '<div class="placement-list">' + closing.map(programmeCard).join('') + '</div>' : '<div class="empty-state"><b>No published deadlines right now.</b></div>') + '</section>' +
+        entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b><p>' + esc(s.note) + '</p><button class="btn light remind-btn" type="button" data-remind="' + esc(s.programme) + '">Save to my list</button></div>').join('') + '</article>';
+    }).join('') + (emptyMonths.length ? '<p class="form-note">No tracked applications usually open in: ' + emptyMonths.join(', ') + '.</p>' : '');
+    render(shell('When to apply', 'When applications usually open.', 'Big companies open SIWES and graduate applications only at certain times of year. Miss it and you may wait months. This page shows those times, from past rounds. Always check the company page for this year.',
+      '<section class="discovery-section"><h2>Closing soon</h2><p class="form-note">Only programmes with a real closing date are here. We do not guess dates.</p>' +
+      (closing.length ? '<div class="placement-list">' + closing.map(programmeCard).join('') + '</div>' : '<div class="empty-state"><b>No closing dates right now.</b><p>See all open programmes instead.</p><a class="btn coral" href="/placements" data-link>See placements</a></div>') + '</section>' +
       '<section class="discovery-section"><h2>When applications usually open</h2><div class="season-grid">' + byMonth + '</div>' +
-      '<p class="form-note">Graduate trainee rounds (banks, Dangote, Nigerian Bottling Company and others) are listed on the placements page under Graduate trainee. We only add a month here when a past round gives us a real season to point to.</p><p class="form-note">Reminders are saved on this device for now. Email alerts are coming; until then, check this page at the start of each month and keep your placement letter and CV ready before your season opens.</p></section>'));
+      '<p class="form-note">Graduate trainee rounds (banks, Dangote, Nigerian Bottling Company and others) are listed on the placements page under Graduate trainee. We only add a month here when a past round gives us a real season to point to.</p><p class="form-note">Save to my list only saves on this phone. It does not send a reminder yet, so check this page at the start of each month. Get your placement letter and CV ready before applications open.</p></section>'));
     bindReminders();
   }
 
   async function directoryPage() {
-    render(shell('Company directory', 'Companies that take SIWES students and graduates.', 'Search by company, state or course. This directory is free. An entry means the company has taken students or graduate trainees before, not that a vacancy is open today, so confirm before you travel anywhere.',
+    render(shell('Companies', 'Companies that take SIWES students and graduates.', 'Search by company, city, state or course. It is free. A company here has taken students before. It does not mean a space is open today, so check before you travel.',
       '<div class="discovery-toolbar"><form id="dir-form" class="discovery-search-form">' +
-      '<label class="app-field"><span>Search company or city</span><input id="dir-q" type="search" placeholder="e.g. Julius Berger, Ikeja"></label>' +
+      '<label class="app-field"><span>Search company, city or course</span><input id="dir-q" type="search" placeholder="e.g. Julius Berger, Ikeja, civil"></label>' +
       '<label class="app-field"><span>State</span><select id="dir-state"><option value="">All states</option></select></label>' +
       '<label class="app-field"><span>Course area</span><select id="dir-course"><option value="">All courses</option></select></label>' +
-      '<div class="discovery-search-actions"><button class="btn coral" type="submit">Search directory ↗</button></div></form></div>' +
-      '<div id="dir-status" class="form-note" aria-live="polite">Loading directory…</div><div id="dir-results"></div>'));
+      '<div class="discovery-search-actions"><button class="btn coral" type="submit">Search companies</button></div></form></div>' +
+      '<p class="form-note">Before you visit a company: take your school placement letter, CV, student ID and passport photos. Ask for HR or the training unit. Most companies here are engineering companies so far.</p><div id="dir-status" class="form-note" aria-live="polite">Loading companies…</div><div id="dir-results"></div>'));
     let seed = [], existing = [];
     try { seed = await loadJson('/data/directory-seed.json'); } catch {}
     try {
@@ -131,17 +134,17 @@ export function makeFeatures(H) {
     const PAGE = 25; let page = 0, filtered = all;
     const paint = () => {
       const rows = filtered.slice(page * PAGE, page * PAGE + PAGE);
-      document.querySelector('#dir-status').textContent = filtered.length + ' companies match. Showing ' + rows.length + ' on page ' + (page + 1) + '.';
+      document.querySelector('#dir-status').textContent = all.length === 0 ? 'Companies could not load. Check your internet and refresh.' : filtered.length + ' companies match. Showing ' + rows.length + ' on page ' + (page + 1) + '.';
       document.querySelector('#dir-results').innerHTML = (rows.length ? '<div class="placement-list">' + rows.map(x =>
-        '<article class="placement-row"><div class="placement-meta"><span>' + esc(x.course_area || 'Course not stated') + '</span><span>' + esc(x.state || '') + '</span></div><h2>' + esc(x.company) + '</h2>' +
+        '<article class="placement-row"><div class="placement-meta"><span>' + esc(x.course_area || 'Course not stated') + '</span><span>' + esc(x.state || '') + '</span></div><h3>' + esc(x.company) + '</h3>' +
         '<p>' + esc([x.address, x.city].filter(Boolean).join(', ') || 'Address not listed') + '</p>' +
         '<div class="placement-actions">' +
         (x.url && safeUrl(x.url) ? '<a class="text-link" href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener noreferrer">Application / website ↗</a>' : '') +
         (x.email ? '<a class="text-link" href="mailto:' + esc(x.email) + '?subject=' + encodeURIComponent('SIWES placement enquiry') + '">Email organisation ↗</a>' : '') +
         (x.phone ? '<a class="text-link" href="tel:' + esc(String(x.phone).replace(/[^+0-9]/g, '')) + '">Call organisation ↗</a>' : '') +
         '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(x.company) + '" data-link>Draft an enquiry ↗</a></div>' +
-        '<small>Before you go: take your school placement letter, CV, student ID and passport photos. Ask for the HR or training unit, and confirm they accept your course and duration.</small></article>').join('') + '</div>'
-        : '<div class="empty-state"><b>No companies match.</b><p>Try a wider search or another state.</p></div>') +
+        '</article>').join('') + '</div>'
+        : '<div class="empty-state"><b>No companies match your search.</b><p>Try a shorter name, another state, or clear the course filter.</p></div>') +
         '<div class="directory-pagination"><span class="form-note">Page ' + (page + 1) + ' of ' + Math.max(1, Math.ceil(filtered.length / PAGE)) + '</span><div>' +
         '<button id="dir-prev" class="btn light" type="button" ' + (page === 0 ? 'disabled' : '') + '>Previous</button> ' +
         '<button id="dir-next" class="btn light" type="button" ' + ((page + 1) * PAGE >= filtered.length ? 'disabled' : '') + '>Next</button></div></div>';
@@ -152,7 +155,7 @@ export function makeFeatures(H) {
     const apply = () => {
       const q = norm(document.querySelector('#dir-q').value);
       const st = document.querySelector('#dir-state').value, cr = document.querySelector('#dir-course').value;
-      filtered = all.filter(x => (!q || norm(x.company + ' ' + x.city + ' ' + x.address).includes(q)) && (!st || x.state === st) && (!cr || x.course_area === cr));
+      filtered = all.filter(x => (!q || norm(x.company + ' ' + x.city + ' ' + x.address + ' ' + x.course_area + ' ' + x.state).includes(q)) && (!st || x.state === st) && (!cr || x.course_area === cr));
       page = 0; paint();
     };
     document.querySelector('#dir-form').onsubmit = e => { e.preventDefault(); apply(); };
@@ -167,7 +170,7 @@ export function makeFeatures(H) {
     const qs = [];
     const table = [['Lagos', 420, 510], ['Abuja', 260, 286], ['Port Harcourt', 180, 171], ['Kano', 140, 154]];
     qs.push({ q: 'A training centre recorded applicants: ' + table.map(r => r[0] + ' ' + r[1] + ' in 2025 and ' + r[2] + ' in 2026').join('; ') + '. Which city had the largest percentage increase?', options: ['Lagos', 'Abuja', 'Port Harcourt', 'Kano'], answer: 0, why: 'Lagos rose 90/420 = 21.4%. Abuja 10%, Kano 10%, Port Harcourt fell.' });
-    qs.push({ q: 'Total applicants across the four cities in 2026?', options: ['1,000', '1,121', '1,000 plus 121', '1,121 is wrong, it is 1,211'], answer: 1, why: '510 + 286 + 171 + 154 = 1,121.' });
+    qs.push({ q: 'Total applicants across the four cities in 2026?', options: ['1,021', '1,121', '1,211', '1,000'], answer: 1, why: '510 + 286 + 171 + 154 = 1,121.' });
     for (const [price, pct] of [[80000, 15], [45000, 20], [120000, 12.5], [60000, 7.5]]) {
       const off = price * pct / 100;
       qs.push({ q: 'A laptop costs ₦' + price.toLocaleString() + '. A student discount of ' + pct + '% applies. What do you pay?', options: ['₦' + (price - off).toLocaleString(), '₦' + (price - off / 2).toLocaleString(), '₦' + off.toLocaleString(), '₦' + (price + off).toLocaleString()], answer: 0, why: pct + '% of ₦' + price.toLocaleString() + ' is ₦' + off.toLocaleString() + ', so you pay ₦' + (price - off).toLocaleString() + '.' });
@@ -209,15 +212,13 @@ export function makeFeatures(H) {
       verbal: { label: 'Verbal reasoning (True / False / Cannot say)', minutes: 10, questions: () => verbalQuestions },
       abstract: { label: 'Abstract reasoning (sequences)', minutes: 10, questions: () => abstractQuestions }
     };
-    render(shell('Aptitude practice', 'Practise before the real test.', 'Big-company SIWES rounds often start with an aptitude test. These original practice questions follow the same formats: numerical tables and percentages, verbal True / False / Cannot say, and abstract sequences. Timed, with explanations after.',
-      '<section class="discovery-section"><h2>What the real tests look like</h2>' +
+    render(shell('Test prep', 'Practise before the real test.', 'Big companies often test you before they pick SIWES students. Practise here first. Pick a section below. Each set is 10 questions in 10 minutes, with answers explained after.',
+      '<section class="discovery-section"><h2>Start now</h2><p class="form-note">Pick a section. You get a ready screen first, so the timer does not start by surprise. You can skip a question and go back.</p><div class="chip-row">' + Object.entries(modes).map(([k, m]) => '<button type="button" class="btn coral" data-mode="' + k + '">' + esc(m.label) + '</button>').join('') + '</div><div id="prep-host"></div></section>' + '<section class="discovery-section"><h2>What the real tests look like</h2>' +
       '<div class="step-list">' +
-      '<article class="step-card"><span>Chevron</span><h3>Dragnet format</h3><p>Past candidates report three sections at about a minute per question: numerical (20 questions, 20 minutes), verbal (20 in 20) and abstract (16 in 16), taken at home in a proctored browser. Numerical questions come in sets around charts and price lists. Verbal uses passages with True / False / Cannot say statements.</p></article>' +
-      '<article class="step-card"><span>Shell</span><h3>Online assessment</h3><p>Shell does not publish its SIWES test format. Past applicants report an online aptitude stage first, covering problem solving and critical thinking, sometimes with short game-style tasks and a personality questionnaire, before any interview. Engineering applicants also report mechanical reasoning.</p></article>' +
-      '<article class="step-card"><span>Strategy</span><h3>How to prepare</h3><p>Work at one question per minute. In verbal, judge only what the passage says, not what you know. In numerical, read the table headings first and estimate before you calculate. Skip a hard question and return if time remains.</p></article></div></section>' +
-      '<section class="discovery-section"><h2>Start a practice set</h2><div class="chip-row">' +
-      Object.entries(modes).map(([k, m]) => '<button type="button" class="btn coral" data-mode="' + k + '">' + esc(m.label) + ' ↗</button>').join('') +
-      '</div><div id="prep-host"><p class="form-note">Each set is 10 questions in 10 minutes, the same pace as the real tests. Your answers are scored on this device only.</p></div></section>'));
+      '<article class="step-card"><span>Chevron</span><h3>Dragnet format</h3><p>Chevron uses Dragnet, a test company. You take the test at home on your laptop, with your camera on. Three sections, about one minute per question: numbers (20 questions), words (20) and patterns (16).</p></article>' +
+      '<article class="step-card"><span>Shell</span><h3>Online assessment</h3><p>Shell does not publish its test. Past applicants say it starts online, with problem solving and thinking questions. Engineering students may also get machine and movement questions. Interview comes after.</p></article>' +
+      '<article class="step-card"><span>Strategy</span><h3>How to prepare</h3><p>Do one question per minute. For word questions, use only what the passage says. For number questions, read the table first. Skip a hard one and come back if time is left.</p></article></div></section>' +
+      '<p class="form-note">Your answers are scored on this phone only. Nothing is sent anywhere.</p>'));
     const host = document.querySelector('#prep-host');
     document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
       const mode = modes[b.dataset.mode];
@@ -229,25 +230,28 @@ export function makeFeatures(H) {
         const score = questions.filter((q, n) => answers[n] === q.answer).length;
         host.innerHTML = '<div class="workbench"><h3>You scored ' + score + ' / ' + questions.length + '</h3><p>' +
           (score >= 8 ? 'Strong. Keep the pace and try another section.' : score >= 5 ? 'Getting there. Read the explanations below, then retry.' : 'This is what practice is for. Read each explanation, then try again.') + '</p>' +
-          questions.map((q, n) => '<div class="prep-review"><b>' + (n + 1) + '. ' + (answers[n] === q.answer ? 'Correct' : 'Not quite') + '</b><p>' + esc(q.q).replace(/\n/g, '<br>') + '</p><p>Answer: <b>' + esc(q.options[q.answer]) + '</b>' + (answers[n] !== null && answers[n] !== q.answer ? ' · You chose: ' + esc(q.options[answers[n]]) : answers[n] === null ? ' · You skipped this' : '') + '</p><p class="muted">' + esc(q.why) + '</p></div>').join('') + '</div>';
+          '<div class="chip-row"><button type="button" class="btn coral" onclick="location.reload()">Try another section</button></div>' + questions.map((q, n) => '<div class="prep-review"><b>' + (n + 1) + '. ' + (answers[n] === q.answer ? 'Correct' : 'Not quite') + '</b><p>' + esc(q.q).replace(/\n/g, '<br>') + '</p><p>Answer: <b>' + esc(q.options[q.answer]) + '</b>' + (answers[n] !== null && answers[n] !== q.answer ? ' · You chose: ' + esc(q.options[answers[n]]) : answers[n] === null ? ' · You skipped this' : '') + '</p><p class="muted">' + esc(q.why) + '</p></div>').join('') + '</div>';
         window.scrollTo(0, host.offsetTop - 90);
       };
       const paint = () => {
         const q = questions[i];
         host.innerHTML = '<div class="workbench"><div class="prep-head"><b>' + esc(mode.label) + '</b><span>Question ' + (i + 1) + ' of ' + questions.length + '</span><span id="prep-timer" class="deadline-chip soon"></span></div>' +
           '<p class="prep-question">' + esc(q.q).replace(/\n/g, '<br>') + '</p><div class="prep-options">' +
-          q.options.map((o, n) => '<button type="button" class="btn light prep-option' + (answers[i] === n ? ' active' : '') + '" data-opt="' + n + '">' + esc(o) + '</button>').join('') + '</div>' +
+          q.options.map((o, n) => '<button type="button" aria-pressed="' + (answers[i] === n) + '" class="btn light prep-option' + (answers[i] === n ? ' active' : '') + '" data-opt="' + n + '">' + esc(o) + '</button>').join('') + '</div>' +
           '<div class="prep-nav"><button type="button" class="btn light" id="prep-back" ' + (i === 0 ? 'disabled' : '') + '>Back</button>' +
           (i < questions.length - 1 ? '<button type="button" class="btn coral" id="prep-next">Next ↗</button>' : '<button type="button" class="btn coral" id="prep-finish">Finish and score ↗</button>') + '</div></div>';
         const tick = () => { const el = document.querySelector('#prep-timer'); if (el) el.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left'; };
         tick();
-        host.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => { answers[i] = Number(o.dataset.opt); paint(); });
+        host.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => { answers[i] = Number(o.dataset.opt); host.querySelectorAll('[data-opt]').forEach(x=>{x.classList.toggle('active',x===o);x.setAttribute('aria-pressed',String(x===o));}); });
         const back = host.querySelector('#prep-back'); if (back) back.onclick = () => { i--; paint(); };
         const next = host.querySelector('#prep-next'); if (next) next.onclick = () => { i++; paint(); };
         const fin = host.querySelector('#prep-finish'); if (fin) fin.onclick = finish;
       };
+      host.innerHTML = '<div class="workbench"><h3>' + esc(mode.label) + '</h3><p>10 questions. 10 minutes. The timer starts when you tap Start.</p><button type="button" class="btn coral" id="prep-start">Start</button></div>';
+      host.querySelector('#prep-start').onclick = () => {
       timer = setInterval(() => { seconds--; if (seconds <= 0) { finish(); return; } const el = document.querySelector('#prep-timer'); if (el) el.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left'; }, 1000);
       paint();
+      };
       window.scrollTo(0, host.offsetTop - 90);
     });
   }
@@ -256,16 +260,16 @@ export function makeFeatures(H) {
     const user = await userNow();
     const profile = user ? await getStudentProfile(user.id).catch(() => ({})) : {};
     const v = k => esc(profile[k] || '');
-    render(shell('CV builder', 'A clean one-page CV.', 'Fill what you have. SIWESPath scores completeness, builds a tidy CV you can print or save as PDF, and never invents experience for you. Signed-in students start from their saved profile.',
+    render(shell('CV builder', 'Make a clean one-page CV.', 'Fill in what you have. We check what is missing and build a tidy CV you can print or save as PDF. We never invent experience for you.',
       '<div class="content-grid"><form id="cv-form" class="workbench app-form"><h3>Your details</h3>' +
       [['Full name', 'full_name', v('full_name')], ['Email', 'email', esc(user?.email || '')], ['Phone / WhatsApp', 'phone', v('phone')],
-       ['Institution', 'institution', v('institution')], ['Course of study', 'course', v('course_of_study')], ['Level', 'level', v('level')],
-       ['CGPA (optional)', 'cgpa', v('cgpa')], ['State', 'state', v('state')]].map(([label, name, value]) =>
-        '<label class="app-field"><span>' + label + '</span><input name="' + name + '" value="' + value + '"></label>').join('') +
+       ['Institution', 'institution', v('institution')], ['Course of study', 'course', v('course_of_study')], ['Level (e.g. 300)', 'level', v('level')],
+       ['CGPA with scale (optional, e.g. 3.8/5.0)', 'cgpa', v('cgpa')], ['State you live in (optional)', 'state', v('state')]].map(([label, name, value]) =>
+        '<label class="app-field"><span>' + label + '</span><input name="' + name + '" value="' + value + '"' + (name==='email'?' type="email" autocomplete="email"':name==='phone'?' type="tel" autocomplete="tel"':name==='full_name'?' autocomplete="name"':'') + '></label>').join('') +
       '<label class="app-field"><span>Skills (comma separated)</span><textarea name="skills" rows="2" placeholder="e.g. Excel, Python, AutoCAD, report writing"></textarea></label>' +
       '<label class="app-field"><span>Experience or projects (one per line, only what is true)</span><textarea name="experience" rows="4" placeholder="e.g. Built a class attendance spreadsheet used by 40 students"></textarea></label>' +
-      '<label class="app-field"><span>What you want from SIWES (2 lines)</span><textarea name="objective" rows="2"></textarea></label>' +
-      '<div class="prep-nav"><button class="btn coral" type="submit">Build my CV ↗</button><button class="btn light" type="button" id="cv-print" disabled>Print / save PDF</button></div><div id="cv-feedback"></div></form>' +
+      '<label class="app-field"><span>What you want to learn (2 lines)</span><textarea name="objective" rows="2" placeholder="e.g. I want practical experience in network support and to learn how a real IT team works."></textarea></label>' +
+      '<div class="prep-nav"><button class="btn coral" type="submit">Build my CV ↗</button><button class="btn light" type="button" id="cv-print" disabled>Build first, then print</button></div><div id="cv-feedback"></div></form>' +
       '<div><div id="cv-score"></div><div id="cv-preview" class="cv-preview"><p class="muted">Your CV preview will appear here.</p></div></div></div>'));
     document.querySelector('#cv-form').onsubmit = e => {
       e.preventDefault();
@@ -280,11 +284,11 @@ export function makeFeatures(H) {
       document.querySelector('#cv-preview').innerHTML =
         '<h2>' + esc(get('full_name') || 'Your name') + '</h2><p class="cv-contact">' + esc([get('email'), get('phone'), get('state')].filter(Boolean).join(' · ')) + '</p>' +
         (get('objective') ? '<h4>Objective</h4><p>' + esc(get('objective')) + '</p>' : '') +
-        '<h4>Education</h4><p>' + esc([get('course'), get('institution')].filter(Boolean).join(', ')) + (get('level') ? ' · ' + esc(get('level')) + ' level' : '') + (get('cgpa') ? ' · CGPA ' + esc(get('cgpa')) : '') + '</p>' +
+        '<h4>Education</h4><p>' + esc([get('course'), get('institution')].filter(Boolean).join(', ')) + (get('level') ? ' · ' + esc(String(get('level')).replace(/l$/i,'')) + ' level' : '') + (get('cgpa') ? ' · CGPA ' + esc(get('cgpa')) : '') + '</p>' +
         (get('skills') ? '<h4>Skills</h4><p>' + esc(get('skills')) + '</p>' : '') +
         (get('experience') ? '<h4>Experience and projects</h4><ul>' + lines(get('experience')).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
         '<p class="cv-foot">Available for SIWES industrial training. Placement letter available on request.</p>';
-      document.querySelector('#cv-print').disabled = false;
+      const printBtn=document.querySelector('#cv-print'); printBtn.disabled=false; printBtn.textContent='Print / save PDF'; document.querySelector('#cv-preview').scrollIntoView({behavior:'smooth',block:'start'});
     };
     document.querySelector('#cv-print').onclick = () => {
       const w = window.open('', '_blank');
@@ -295,11 +299,11 @@ export function makeFeatures(H) {
   }
 
   function mentorsPage() {
-    render(shell('Mentors', 'Talk to someone who has done it.', 'We are recruiting past SIWES students as mentors: people who got placements, sat the tests and finished their logbooks. No fake profiles here. When mentors are verified, they will be listed on this page.',
+    render(shell('Mentors', 'Mentors are coming soon.', 'We are finding past SIWES students to help you: people who got placements, sat the tests and finished their logbooks. No fake profiles. When mentors are checked, they will show on this page. Join the list now.',
       '<div class="step-list">' +
-      '<article class="step-card"><span>01</span><h3>Request a session</h3><p>Tell us your course, where you want to train and what you are stuck on: finding a placement, aptitude tests, interviews or your logbook. We match you when a suitable mentor is available.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('SIWESPath mentor request') + '&body=' + encodeURIComponent('Name:\nCourse and level:\nInstitution:\nWhere I want to train:\nWhat I need help with:') + '">Request a mentor by email ↗</a></article>' +
-      '<article class="step-card"><span>02</span><h3>Become a mentor</h3><p>Finished SIWES in the last three years? Thirty minutes of your experience can save a student months of guessing. Tell us where you trained and what you can help with.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('I want to mentor on SIWESPath') + '&body=' + encodeURIComponent('Name:\nWhere I did SIWES:\nCourse:\nWhat I can help with:\nAvailability:') + '">Volunteer as a mentor ↗</a></article>' +
-      '<article class="step-card"><span>03</span><h3>How it will work</h3><p>Free 30-minute sessions, matched by course and industry. Mentors are verified past students, sessions are for guidance only, and nobody can sell you a placement. Anyone asking for money for a placement is not from SIWESPath.</p></article></div>'));
+      '<article class="step-card"><span>For students</span><h3>Ask for a mentor</h3><p>Tell us your course, where you want to train and what you are stuck on: finding a placement, aptitude tests, interviews or your logbook. We match you when a suitable mentor is available.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('SIWESPath mentor request') + '&body=' + encodeURIComponent('Name:\nCourse and level:\nInstitution:\nWhere I want to train:\nWhat I need help with:') + '">Request a mentor by email ↗</a><p class="form-note">No email app? Write to fawazsibrahim@gmail.com. We read every message and reply when a mentor matches.</p></article>' +
+      '<article class="step-card"><span>For past students</span><h3>Become a mentor</h3><p>Finished SIWES in the last three years? Thirty minutes of your experience can save a student months of guessing. Tell us where you trained and what you can help with.</p><a class="text-link" href="mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('I want to mentor on SIWESPath') + '&body=' + encodeURIComponent('Name:\nWhere I did SIWES:\nCourse:\nWhat I can help with:\nAvailability:') + '">Volunteer as a mentor ↗</a><p class="form-note">Or write to fawazsibrahim@gmail.com.</p></article>' +
+      '<article class="step-card"><span>Stay safe</span><h3>How it will work</h3><p>Free 30-minute sessions, matched by course and industry. Mentors are verified past students, sessions are for guidance only, and nobody can sell you a placement. Anyone asking for money for a placement is not from SIWESPath.</p></article></div>'));
   }
 
   return { seasonsPage, directoryPage, prepPage, cvPage, mentorsPage, curatedSection, countdownChip: dateStr => countdownChip(esc, dateStr) };

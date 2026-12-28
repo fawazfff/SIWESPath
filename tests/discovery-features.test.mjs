@@ -50,11 +50,11 @@ test('graduate expansion: categories present, leads labelled unverified', () => 
   assert.ok(leads.some(p => p.category === 'nysc'));
   const f = read('features.mjs');
   assert.match(f, /Graduate trainee/);
-  assert.match(f, /Lead, verify first/);
+  assert.match(f, /From a job site/);
 });
 test('top nav puts placements, graduate programmes, directory, seasons, test prep first', () => {
   const index = read('index.html'); const app = read('app.js');
-  for (const label of ['Placements', 'Graduate programmes', 'Directory', 'Seasons', 'Test prep']) {
+  for (const label of ['Placements', 'Graduate programmes', 'Companies', 'When to apply', 'Test prep']) {
     assert.ok(index.includes('>' + label + '</a>'), label);
     assert.ok(app.includes("'" + label + "'"), label);
   }
@@ -64,10 +64,10 @@ test('top nav puts placements, graduate programmes, directory, seasons, test pre
 test('phone bottom tab bar plus accessible menu sheet; desktop seven sections', () => {
   const index = read('index.html'); const app = read('app.js');
   assert.ok(index.includes('class="bottom-tabbar"'));
-  for (const label of ['Placements', 'Graduate', 'Directory', 'Seasons', 'More']) assert.ok(index.includes('<span>' + label + '</span>'), label);
+  for (const label of ['Placements', 'Graduate', 'Companies', 'When', 'More']) assert.ok(index.includes('<span>' + label + '</span>'), label);
   assert.ok(index.includes('aria-controls="mobile-nav"'));
   assert.ok(index.includes("e.key==='Escape'"));
   for (const label of ['CV builder', 'Mentors', 'Test prep']) assert.ok(index.includes('>' + label + '</a>'), label);
   assert.ok(app.includes('aria-current'));
-  assert.ok(app.includes("'/cv-builder','CV'"));
+  assert.ok(app.includes("'/cv-builder','CV builder'"));
 });
