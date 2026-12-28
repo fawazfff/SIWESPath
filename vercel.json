@@ -67,6 +67,26 @@
     {
       "source": "/admin/opportunities",
       "destination": "/index.html"
+    },
+    {
+      "source": "/seasons",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/directory",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/prep",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cv-builder",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mentors",
+      "destination": "/index.html"
     }
   ],
   "cleanUrls": true,

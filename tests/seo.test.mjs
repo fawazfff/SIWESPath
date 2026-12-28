@@ -57,7 +57,7 @@ test('guide pages exist with canonical and faq schema', () => {
 });
 test('every app route has a static shell so direct links never 404', () => {
   const shell = read('index.html');
-  for (const r of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities'])
+  for (const r of ['placements','eligibility','applications','application-kit','logbook','reports','profile','sign-in','sign-up','about','how-it-works','resources','contact','employers','reset-password','auth/callback','admin/opportunities','seasons','directory','prep','cv-builder','mentors'])
     assert.equal(read(r + '.html'), shell, r);
 });
 import { readdirSync } from 'node:fs';
