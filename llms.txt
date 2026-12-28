@@ -1,6 +1,6 @@
 # SIWESPath
 
-> SIWESPath helps Nigerian students find SIWES industrial training placements, check eligibility, track applications, keep a digital logbook and generate their final report. Built by Fawaz Ibrahim in Lagos, Nigeria. Free to sign up.
+> SIWESPath helps Nigerian students find SIWES industrial training placements first, plus graduate internships, graduate trainee programmes and NYSC roles. Check eligibility, track applications, keep a digital logbook and generate the final report. Built by Fawaz Ibrahim in Lagos, Nigeria. Free to sign up.
 
 ## Main pages
 - [Find SIWES placements](https://siwespath.vercel.app/placements)
@@ -8,6 +8,11 @@
 - [How it works](https://siwespath.vercel.app/how-it-works)
 - [About](https://siwespath.vercel.app/about)
 - [Contact](https://siwespath.vercel.app/contact)
+
+## Graduate programmes
+- [Graduate internships in Nigeria](https://siwespath.vercel.app/guides/graduate-internships-nigeria)
+- [Graduate trainee programmes in Nigeria](https://siwespath.vercel.app/guides/graduate-trainee-programmes-nigeria)
+- [All graduate programmes](https://siwespath.vercel.app/placements?cat=graduates)
 
 ## SIWES guides
 - https://siwespath.vercel.app/guides/companies-accept-siwes-students-abeokuta

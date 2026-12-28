@@ -33,7 +33,7 @@ export function makeFeatures(H) {
       (p.eligibility ? '<p><b>Who can apply:</b> ' + esc(p.eligibility) + '</p>' : '') +
       '<div class="placement-details"><span><b>Stipend:</b> ' + esc(p.stipend || 'Not stated') + '</span>' +
       (p.levels?.length ? '<span><b>Levels:</b> ' + p.levels.map(l => l + 'L').join(', ') + '</span>' : '') +
-      (p.closing_date ? '<span><b>Deadline:</b> ' + fmt(p.closing_date) + '</span>' : '<span><b>Deadline:</b> Not published, check employer page</span>') + '</div>' +
+      (p.closing_date ? '<span><b>Deadline:</b> ' + fmt(p.closing_date) + '</span>' : '<span><b>Deadline:</b> Not published, check employer page</span>') + (p.last_checked ? '<span><b>Last checked:</b> ' + fmt(p.last_checked) + '</span>' : '') + '</div>' +
       '<div class="placement-actions">' + countdownChip(esc, p.closing_date) +
       ((apply && p.status === 'open') ? '<a class="text-link" href="' + esc(apply) + '" target="_blank" rel="noopener noreferrer">See how to apply ↗</a>' : (p.status !== 'open' ? '<a class="text-link" href="/seasons" data-link>See when it opens again ↗</a>' : '')) +
       '<a class="text-link" href="/application-kit?organisation=' + encodeURIComponent(p.company) + '&role=' + encodeURIComponent(p.role) + '" data-link>Prepare application ↗</a>' +
@@ -70,7 +70,7 @@ export function makeFeatures(H) {
       };
       const requested = new URLSearchParams(location.search).get('cat');
       const initialFilter = ['siwes','graduates','graduate','trainee','nysc','open','paid','closing'].includes(requested) ? requested : 'all';
-      host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Programmes marked Company page link straight to the company. Ones marked From a job site need a check on the company page before you apply. Never pay anyone for a placement.</p>' +
+      host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Programmes marked Company page link straight to the company. Ones marked From a job site need a check on the company page before you apply. Never pay anyone for a placement. Read the guides: <a href="/guides/graduate-internships-nigeria">graduate internships in Nigeria</a> and <a href="/guides/graduate-trainee-programmes-nigeria">graduate trainee programmes in Nigeria</a>.</p>' +
         '<div class="chip-row" role="group" aria-label="Programme filters">' +
         [['all', 'All'], ['siwes', 'SIWES'], ['graduates', 'Graduate programmes'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC'], ['open', 'Open now'], ['paid', 'Paid'], ['closing', 'Closing in 30 days']].map(([k, label], i) =>
           '<button type="button" aria-pressed="' + (k === initialFilter) + '" class="btn light chip-btn' + (k === initialFilter ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
@@ -83,10 +83,10 @@ export function makeFeatures(H) {
   }
 
   async function seasonsPage() {
-    const [seasons, programmes] = await Promise.all([loadJson('/data/seasons.json'), loadJson('/data/programmes.json')]);
+    const [seasons, programmes, leads] = await Promise.all([loadJson('/data/seasons.json'), loadJson('/data/programmes.json'), loadJson('/data/graduate-leads.json').catch(() => [])]);
     const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const thisMonth = new Date().getMonth();
-    const closing = programmes.filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0; })
+    const closing = [...programmes, ...leads].filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0; })
       .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
     const ordered = months.map((m,i)=>i).slice(thisMonth).concat(months.map((m,i)=>i).slice(0,thisMonth));
     const emptyMonths = [];

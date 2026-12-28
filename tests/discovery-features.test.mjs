@@ -24,7 +24,7 @@ test('seed data is clean: no UK directory row, programmes have employer links', 
   assert.ok(programmes.every(p => p.apply_url && !p.apply_url.includes('daniel-gua')));
   assert.equal(programmes.filter(p => p.closing_date).length, 4);
   const seasons = JSON.parse(read('data/seasons.json'));
-  assert.equal(seasons.length, 10);
+  assert.equal(seasons.length, 12);
 });
 test('new routes wired with shells, rewrites and sitemap', () => {
   const app = read('app.js'); const vercel = JSON.parse(read('vercel.json')); const sitemap = read('sitemap.xml');
@@ -70,4 +70,17 @@ test('phone bottom tab bar plus accessible menu sheet; desktop seven sections', 
   for (const label of ['CV builder', 'Mentors', 'Test prep']) assert.ok(index.includes('>' + label + '</a>'), label);
   assert.ok(app.includes('aria-current'));
   assert.ok(app.includes("'/cv-builder','CV builder'"));
+});
+test('graduate SEO pages and verified dates', () => {
+  for (const slug of ['graduate-internships-nigeria','graduate-trainee-programmes-nigeria']) {
+    const page = read('guides/' + slug + '.html');
+    assert.ok(page.includes('rel="canonical" href="https://siwespath.vercel.app/guides/' + slug + '"'), slug);
+    assert.ok(page.includes('FAQPage') && page.includes('/cv-builder') && page.includes('/prep'), slug);
+    assert.ok(read('sitemap.xml').includes('/guides/' + slug), slug);
+    assert.ok(read('llms.txt').includes('/guides/' + slug), slug);
+    assert.ok(read('index.html').includes('/guides/' + slug), slug);
+  }
+  const leads = JSON.parse(read('data/graduate-leads.json'));
+  assert.ok(leads.every(p => p.last_checked === '2026-12-28'));
+  assert.ok(!leads.some(p => p.status === 'open' && p.closing_date && p.closing_date < '2026-12-28'));
 });
