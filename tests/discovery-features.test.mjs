@@ -61,3 +61,13 @@ test('top nav puts placements, graduate programmes, directory, seasons, test pre
   assert.ok(index.includes('top-quick-links'));
   assert.ok(index.includes('/placements?cat=graduates'));
 });
+test('phone bottom tab bar plus accessible menu sheet; desktop seven sections', () => {
+  const index = read('index.html'); const app = read('app.js');
+  assert.ok(index.includes('class="bottom-tabbar"'));
+  for (const label of ['Placements', 'Graduate', 'Directory', 'Seasons', 'More']) assert.ok(index.includes('<span>' + label + '</span>'), label);
+  assert.ok(index.includes('aria-controls="mobile-nav"'));
+  assert.ok(index.includes("e.key==='Escape'"));
+  for (const label of ['CV builder', 'Mentors', 'Test prep']) assert.ok(index.includes('>' + label + '</a>'), label);
+  assert.ok(app.includes('aria-current'));
+  assert.ok(app.includes("'/cv-builder','CV'"));
+});

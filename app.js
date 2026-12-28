@@ -66,9 +66,11 @@ function render(html){
  const authForm=app.querySelector('#account-form');if(authForm)authForm.addEventListener('submit',handleAuth);const resetForm=app.querySelector('#reset-password-form');if(resetForm)resetForm.addEventListener('submit',handlePasswordReset);app.querySelectorAll('.password-toggle').forEach(button=>button.addEventListener('click',()=>{const input=button.parentElement.querySelector('input');const reveal=input.type==='password';input.type=reveal?'text':'password';button.textContent=reveal?'Hide':'Show';button.setAttribute('aria-label',reveal?'Hide password':'Show password');button.setAttribute('aria-pressed',String(reveal));}));
  const path=location.pathname.replace(/\/$/,'')||'/';
  applyPageMeta(path);
- document.querySelectorAll('.nav-links a,.mobile-nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===path));
+ const cat=new URLSearchParams(location.search).get('cat');
+ document.querySelectorAll('.nav-links a,.mobile-nav a,.bottom-tabbar a').forEach(a=>{const href=a.getAttribute('href');const active=href==='/placements?cat=graduates'?(path==='/placements'&&cat==='graduates'):href==='/placements'?(path==='/placements'&&cat!=='graduates'):href===path;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ const more=document.querySelector('.tab-more');if(more)more.classList.toggle('active',['/prep','/cv-builder','/mentors','/logbook','/applications','/how-it-works','/sign-in','/sign-up','/profile'].includes(path));
  const menu=document.querySelector('.mobile-nav');if(menu)menu.classList.remove('open');
- const toggle=document.querySelector('.menu-toggle');if(toggle){toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}
+ document.querySelectorAll('.menu-toggle,.tab-more').forEach(t=>t.setAttribute('aria-expanded','false'));
  window.SIWESPathLegacyAfterRender?.();
 }
 async function placements(){
@@ -705,10 +707,11 @@ document.addEventListener('click',async e=>{
 
 window.addEventListener('popstate',()=>runRoute(location.pathname));
 function syncNavigation(session){
- const topLinks=[['/placements','Placements'],['/placements?cat=graduates','Graduate programmes'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep']];
- const links=session?topLinks.concat([['/applications','Applications'],['/logbook','Digital logbook']]):topLinks.concat([['/logbook','Digital logbook']]);
+ const topLinks=[['/placements','Placements'],['/placements?cat=graduates','Graduate programmes'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep'],['/cv-builder','CV'],['/mentors','Mentors']];
+ const links=topLinks;
  document.querySelector('.nav-links').innerHTML=links.map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
- document.querySelector('.mobile-nav').innerHTML=(session?links.concat([['/profile','My account']]):links.concat([['/how-it-works','How it works'],['/sign-in','Sign in'],['/sign-up','Create account']])).map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
+ const sheetLinks=[['/placements','Placements'],['/placements?cat=graduates','Graduate programmes'],['/directory','Directory'],['/seasons','Seasons'],['/prep','Test prep'],['/cv-builder','CV builder'],['/mentors','Mentors'],['/logbook','Digital logbook'],['/applications','Applications'],['/how-it-works','How it works']].concat(session?[['/profile','My account']]:[['/sign-in','Sign in'],['/sign-up','Create account']]);
+ document.querySelector('.mobile-nav').innerHTML=sheetLinks.map(x=>'<a href="'+x[0]+'" data-link>'+x[1]+'</a>').join('');
  let account=document.querySelector('#account-nav');
  if(!account){account=document.createElement('a');account.id='account-nav';account.className='btn nav-cta';account.dataset.link='';const menu=document.querySelector('.menu-toggle');document.querySelector('.nav-actions').insertBefore(account,menu);}
  account.href=session?'/profile':'/sign-up';account.textContent=session?'My account':'Create account';
