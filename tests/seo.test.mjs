@@ -143,3 +143,124 @@ test('50-article SEO batch: demo video, ai crawlers, clean sitemap', () => {
   for (const s of ['siwes-email-application-sample','when-to-start-applying-for-siwes','siwes-placement-interview-questions','first-week-of-siwes-what-to-expect','siwes-application-no-reply-what-to-do','siwes-presentation-slides-outline'])
     assert.ok(read('guides/'+s+'.html').includes('Key facts'), s);
 });
+
+import { HOME_FAQ, PLACEMENTS_FAQ } from '../seo-faq.mjs';
+import { PUBLIC_PAGES, placementsItemList, seasonsItemList, verifiedOpenProgrammes } from '../scripts/seo-schema.mjs';
+const schemasOf = file => [...read(file).matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+  .map(m => JSON.parse(m[1]));
+const jobPostingsIn = file => schemasOf(file)
+  .filter(s => s['@type'] === 'ItemList')
+  .flatMap(s => s.itemListElement.map(e => e.item))
+  .filter(i => i['@type'] === 'JobPosting');
+
+test('placements JobPosting schema covers verified open programmes only, never leads or closed', () => {
+  const programmes = JSON.parse(read('data/programmes.json'));
+  const leads = JSON.parse(read('data/graduate-leads.json'));
+  const expected = verifiedOpenProgrammes(programmes);
+  assert.ok(expected.length > 0);
+  const jobs = jobPostingsIn('placements.html');
+  assert.equal(jobs.length, expected.length);
+  const leadKeys = new Set(leads.map(p => p.company + '|' + p.role));
+  const closedKeys = new Set(programmes.filter(p => p.status !== 'open').map(p => p.company + '|' + p.role));
+  for (const job of jobs) {
+    const key = job.hiringOrganization.name + '|' + job.title;
+    assert.ok(!leadKeys.has(key), 'unverified lead marked as JobPosting: ' + key);
+    assert.ok(!closedKeys.has(key), 'closed programme marked as JobPosting: ' + key);
+    assert.ok(job.description && job.url, key);
+    // No invented fields: the data has no posting date or stipend amount.
+    assert.ok(!('datePosted' in job), 'invented datePosted ' + key);
+    assert.ok(!('baseSalary' in job), 'invented salary ' + key);
+    assert.equal(job.directApply, false, key);
+  }
+  // validThrough only where the company published a closing date.
+  const byKey = new Map(expected.map(p => [p.company + '|' + p.role, p]));
+  for (const job of jobs) {
+    const p = byKey.get(job.hiringOrganization.name + '|' + job.title);
+    assert.ok(p, 'JobPosting not in verified open data');
+    assert.equal(job.validThrough, p.closing_date || undefined, p.company);
+  }
+  const list = schemasOf('placements.html').find(s => s['@type'] === 'ItemList');
+  assert.equal(list.numberOfItems, expected.length);
+  assert.deepEqual(list, placementsItemList(programmes), 'placements schema stale: run node scripts/seo-schema.mjs --write');
+});
+
+test('seasons ItemList is verified open programmes with published closing dates', () => {
+  const programmes = JSON.parse(read('data/programmes.json'));
+  const expected = verifiedOpenProgrammes(programmes).filter(p => p.closing_date);
+  const jobs = jobPostingsIn('seasons.html');
+  assert.equal(jobs.length, expected.length);
+  assert.ok(jobs.every(j => j.validThrough), 'seasons job without closing date');
+  const dates = jobs.map(j => j.validThrough);
+  assert.deepEqual(dates, [...dates].sort(), 'seasons not soonest first');
+  const list = schemasOf('seasons.html').find(s => s['@type'] === 'ItemList');
+  assert.deepEqual(list, seasonsItemList(programmes), 'seasons schema stale: run node scripts/seo-schema.mjs --write');
+});
+
+test('public app pages have breadcrumb schema, private pages do not', () => {
+  for (const slug of Object.keys(PUBLIC_PAGES)) {
+    const crumb = schemasOf(slug + '.html').find(s => s['@type'] === 'BreadcrumbList');
+    assert.ok(crumb, 'breadcrumb ' + slug);
+    assert.equal(crumb.itemListElement[0].item, 'https://siwespath.vercel.app/');
+    assert.equal(crumb.itemListElement[1].item, 'https://siwespath.vercel.app/' + slug);
+    assert.equal(crumb.itemListElement[1].name, PUBLIC_PAGES[slug]);
+  }
+  for (const slug of ['applications', 'logbook', 'profile', 'reports']) {
+    assert.ok(!schemasOf(slug + '.html').some(s => s['@type'] === 'BreadcrumbList'), 'private breadcrumb ' + slug);
+    assert.ok(!schemasOf(slug + '.html').some(s => s['@type'] === 'JobPosting'), 'private jobposting ' + slug);
+  }
+});
+
+test('homepage and placements FAQ schema matches the visible FAQ', () => {
+  const homeFaq = schemasOf('index.html').find(s => s['@type'] === 'FAQPage');
+  assert.ok(homeFaq, 'homepage FAQPage');
+  assert.equal(homeFaq.mainEntity.length, HOME_FAQ.length);
+  const body = read('index.html').split('</head>')[1];
+  for (const [q, a] of HOME_FAQ) {
+    assert.ok(body.includes(q), 'visible home question: ' + q);
+    assert.ok(body.includes(a), 'visible home answer: ' + q);
+  }
+  const placementsFaq = schemasOf('placements.html').find(s => s['@type'] === 'FAQPage');
+  assert.ok(placementsFaq, 'placements FAQPage');
+  assert.deepEqual(
+    placementsFaq.mainEntity.map(x => [x.name, x.acceptedAnswer.text]),
+    PLACEMENTS_FAQ);
+  // Placements renders the same list, so schema and page cannot drift.
+  assert.ok(read('app.js').includes("from './seo-faq.mjs'"));
+  assert.ok(read('app.js').includes('PLACEMENTS_FAQ.map'));
+});
+
+test('pillar guides have expanded FAQ with schema matching visible text', () => {
+  for (const [slug, min] of [['graduate-internships-nigeria', 7], ['graduate-trainee-programmes-nigeria', 7], ['companies-that-accept-siwes-students-lagos', 6]]) {
+    const page = read('guides/' + slug + '.html');
+    const faq = schemasOf('guides/' + slug + '.html').find(s => s['@type'] === 'FAQPage');
+    assert.ok(faq.mainEntity.length >= min, slug + ' faq count ' + faq.mainEntity.length);
+    for (const q of faq.mainEntity) {
+      assert.ok(page.includes('<h3>' + q.name + '</h3>'), slug + ' visible question: ' + q.name);
+      assert.ok(page.includes(q.acceptedAnswer.text), slug + ' visible answer: ' + q.name);
+    }
+    assert.ok(!page.includes('\u2014'), 'em dash ' + slug);
+  }
+});
+
+test('guides index groups every guide into clusters with hub links', () => {
+  const index = read('guides/index.html');
+  for (const heading of ['Start here', 'Graduate internships and trainee programmes', 'Companies by state and city', 'Placements by course', 'Applications and documents', 'Logbook, report and defence'])
+    assert.ok(index.includes('<h2>' + heading + '</h2>'), 'cluster ' + heading);
+  for (const href of ['/placements', '/directory', '/seasons', '/prep', '/cv-builder'])
+    assert.ok(index.includes('href="' + href + '"'), 'hub link ' + href);
+  const list = schemasOf('guides/index.html').find(s => s['@type'] === 'ItemList');
+  const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
+  assert.equal(list.numberOfItems, guides.length);
+  for (const f of guides) assert.ok(index.includes('/guides/' + f.replace('.html', '')), 'grouped ' + f);
+});
+
+test('state and course guides link to the company directory and seasons hubs', () => {
+  const guides = readdirSync(new URL('../guides/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
+  for (const f of guides) {
+    const slug = f.replace('.html', '');
+    if (!slug.startsWith('companies-') && !/^siwes-placement-.*-students/.test(slug)) continue;
+    const page = read('guides/' + f);
+    assert.ok(page.includes('href="/directory"'), 'directory hub ' + slug);
+    assert.ok(page.includes('href="/seasons"'), 'seasons hub ' + slug);
+  }
+});

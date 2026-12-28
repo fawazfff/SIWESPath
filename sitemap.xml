@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-  <url><loc>https://siwespath.vercel.app/</loc><lastmod>2026-12-28</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://siwespath.vercel.app/</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/hero.png</image:loc><image:title>SIWESPath checklist: find a placement, track applications, keep your logbook, finish your report</image:title></image:image><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWESPath, SIWES organised</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/placements</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://siwespath.vercel.app/eligibility</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/how-it-works</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/resources</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/about</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/about</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://siwespath.vercel.app/sign-up</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/contact</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/contact</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://siwespath.vercel.app/privacy</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/terms</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/what-is-siwes</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/how-to-find-siwes-placement-nigeria</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/companies-that-accept-siwes-students-lagos</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-logbook-sample</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/how-to-write-siwes-report</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-application-letter-sample</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-placement-computer-science-students-nigeria</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-allowance-itf-how-it-works</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/itf-form-8-scaf-siwes-documents</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/what-is-siwes</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>What Is SIWES? Meaning, Duration and Requirements</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/how-to-find-siwes-placement-nigeria</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>How to Find a SIWES Placement in Nigeria, Step by Step</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/companies-that-accept-siwes-students-lagos</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Placement in Lagos: Companies That Accept Students</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-logbook-sample</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Logbook Sample: Daily Entries You Can Copy</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/how-to-write-siwes-report</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>How to Write a SIWES Report: Chapters That Pass</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-application-letter-sample</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Application Letter Sample (Copy and Edit)</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-placement-computer-science-students-nigeria</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Placement for Computer Science Students</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-allowance-itf-how-it-works</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Allowance: How ITF Payment Really Works</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/itf-form-8-scaf-siwes-documents</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>ITF Form 8 and SCAF: SIWES Documents Explained</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-acceptance-letter-sample</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-logbook-mistakes</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-defence-questions-answers</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-cv-sample-students</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-abuja</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-defence-questions-answers</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Defence Questions and How to Answer Them</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-cv-sample-students</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES CV Sample for Students (One Page, Copy It)</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-abuja</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Placement in Abuja: Companies That Accept Students</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-engineering-students-nigeria</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-electrical-engineering-students</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-mechanical-engineering-students</loc><lastmod>2026-12-27</lastmod></url>
@@ -33,14 +33,14 @@
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-mass-communication-students</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-microbiology-students</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-biochemistry-students</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-port-harcourt</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-port-harcourt</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Placement in Port Harcourt: Companies to Try</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-kaduna</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-ibadan</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-weekly-summary-sample</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-report-abstract-sample</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-introduction-letter-sample</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/how-to-get-siwes-placement-without-connection</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-duration-6-months-guide</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-introduction-letter-sample</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Introduction Letter: Sample and What It Is</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/how-to-get-siwes-placement-without-connection</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>Get SIWES Placement Without Connection: What Works</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-duration-6-months-guide</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Duration: Is It 3, 4 or 6 Months?</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-enugu</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-kano</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-benin-city</loc><lastmod>2026-12-27</lastmod></url>
@@ -85,8 +85,8 @@
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-taraba</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-yobe</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/companies-accept-siwes-students-zamfara</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/siwes-email-application-sample</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/when-to-start-applying-for-siwes</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/siwes-email-application-sample</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>SIWES Email Application Sample to a Company</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/when-to-start-applying-for-siwes</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>When to Start Applying for SIWES Placement</image:title></image:image></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-placement-interview-questions</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/first-week-of-siwes-what-to-expect</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://siwespath.vercel.app/guides/siwes-application-no-reply-what-to-do</loc><lastmod>2026-12-27</lastmod></url>
@@ -97,6 +97,6 @@
   <url><loc>https://siwespath.vercel.app/prep</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://siwespath.vercel.app/cv-builder</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://siwespath.vercel.app/mentors</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/graduate-internships-nigeria</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://siwespath.vercel.app/guides/graduate-trainee-programmes-nigeria</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://siwespath.vercel.app/guides/graduate-internships-nigeria</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>Graduate Internships in Nigeria: Where to Apply</image:title></image:image></url>
+  <url><loc>https://siwespath.vercel.app/guides/graduate-trainee-programmes-nigeria</loc><lastmod>2026-12-28</lastmod><image:image><image:loc>https://siwespath.vercel.app/og-image.png</image:loc><image:title>Graduate Trainee Programmes in Nigeria: How to Apply</image:title></image:image></url>
 </urlset>
