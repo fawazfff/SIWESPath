@@ -10,10 +10,12 @@
 // - JobPosting only for programmes that are verified (checked on the
 //   company page) AND open. Unverified job-site leads and closed
 //   programmes are never marked up as jobs.
-// - No datePosted, salary or identifier is invented. The data does not
-//   carry a posting date or stipend amounts, so those fields are left
-//   out rather than guessed. validThrough appears only when the company
-//   published a closing date.
+// - No salary or identifier is invented. datePosted is the date the
+//   listing was last checked on the company page (per-programme
+//   last_checked, else the site-wide check date printed on the
+//   homepage), which Google requires for job results; it is not
+//   claimed as the company's original posting date. validThrough
+//   appears only when the company published a closing date.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HOME_FAQ, PLACEMENTS_FAQ } from '../seo-faq.mjs';
@@ -112,9 +114,11 @@ export function jobPostingFor(p) {
       }
     };
   }
-  // SIWES and graduate internships are internships. Trainee schemes vary,
-  // so no employment type is claimed for them.
-  if (p.category === 'siwes' || p.category === 'graduate') job.employmentType = 'INTERN';
+  // SIWES and graduate internships are internships. Trainee schemes vary
+  // and the adverts state no clean type, so OTHER is the honest value.
+  job.employmentType =
+    (p.category === 'siwes' || p.category === 'graduate') ? 'INTERN' : 'OTHER';
+  job.datePosted = p.last_checked || '2026-12-28';
   if (p.closing_date) job.validThrough = p.closing_date;
   if (p.apply_url) job.url = p.apply_url;
   return job;

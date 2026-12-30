@@ -167,8 +167,10 @@ test('placements JobPosting schema covers verified open programmes only, never l
     assert.ok(!leadKeys.has(key), 'unverified lead marked as JobPosting: ' + key);
     assert.ok(!closedKeys.has(key), 'closed programme marked as JobPosting: ' + key);
     assert.ok(job.description && job.url, key);
-    // No invented fields: the data has no posting date or stipend amount.
-    assert.ok(!('datePosted' in job), 'invented datePosted ' + key);
+    // Google requires datePosted for job results: it is the last-checked
+    // date, never an invented company posting date or stipend amount.
+    assert.match(job.datePosted, /^\d{4}-\d{2}-\d{2}$/, 'datePosted ' + key);
+    assert.ok(job.employmentType, 'employmentType ' + key);
     assert.ok(!('baseSalary' in job), 'invented salary ' + key);
     assert.equal(job.directApply, false, key);
   }
