@@ -266,3 +266,23 @@ test('state and course guides link to the company directory and seasons hubs', (
     assert.ok(page.includes('href="/seasons"'), 'seasons hub ' + slug);
   }
 });
+
+test('company pages cover verified programmes with faq, canonical, sitemap', () => {
+  const programmes = JSON.parse(read('data/programmes.json'));
+  const sitemap = read('sitemap.xml');
+  const hub = read('companies/index.html');
+  assert.ok(hub.includes('rel="canonical" href="https://siwespath.vercel.app/companies"'));
+  assert.ok(sitemap.includes('https://siwespath.vercel.app/companies</loc>'));
+  const files = readdirSync(new URL('../companies/', import.meta.url)).filter(f => f.endsWith('.html') && f !== 'index.html');
+  assert.equal(files.length, programmes.length);
+  for (const f of files) {
+    const slug = f.replace('.html', '');
+    const page = read('companies/' + f);
+    assert.ok(page.includes('rel="canonical" href="https://siwespath.vercel.app/companies/' + slug + '"'), slug);
+    assert.ok(page.includes('FAQPage') && page.includes('BreadcrumbList'), slug);
+    assert.ok(!page.includes('\u2014'), 'em dash ' + slug);
+    assert.ok(sitemap.includes('/companies/' + slug), 'sitemap ' + slug);
+    assert.ok(hub.includes('/companies/' + slug), 'hub link ' + slug);
+    assert.ok(page.includes('/placements') && page.includes('/sign-up'), 'cta ' + slug);
+  }
+});
