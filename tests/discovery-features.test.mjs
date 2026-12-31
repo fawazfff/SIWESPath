@@ -22,7 +22,7 @@ test('seed data is clean: no UK directory row, programmes have employer links', 
   const programmes = JSON.parse(read('data/programmes.json'));
   assert.ok(programmes.length >= 20);
   assert.ok(programmes.every(p => p.apply_url && !p.apply_url.includes('daniel-gua')));
-  assert.equal(programmes.filter(p => p.closing_date).length, 4);
+  assert.equal(programmes.filter(p => p.closing_date).length, 5);
   const seasons = JSON.parse(read('data/seasons.json'));
   assert.equal(seasons.length, 12);
 });
