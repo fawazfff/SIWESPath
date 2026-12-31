@@ -177,12 +177,12 @@ async function placements(){
   const ranked=rankOpportunities(profile,rows);
   const sorted=ranked.map(x=>x.opportunity);
   if(cat==='closing')sorted.sort((a,b)=>String(a.deadline||'').localeCompare(String(b.deadline||'')));
-  const opportunityHtml=sorted.length?'<div class="placement-list">'+sorted.map(renderOpportunity).join('')+'</div>':'<div class="empty-state"><b>No placements match your search.</b><p>Try a broader search or select another state or course. Companies you can contact are below.</p></div>';
+  const opportunityHtml=sorted.length?'<div class="placement-list">'+sorted.map(renderOpportunity).join('')+'</div>':'<div class="empty-state"><b>No directory placements match your search.</b><p>Big-company programmes above use the same filters and are counted separately. Try a broader search or select another state or course. Companies you can contact are below.</p></div>';
   const directoryHtml=employersData.length?'<div class="placement-list">'+employersData.map(renderEmployer).join('')+'</div>':'<div class="empty-state"><b>No matching organisation records found.</b><p>Try another search term or location.</p></div>';
   const totalCount=Math.max(placementCount,employerCount);
   const pages=Math.max(1,Math.ceil(totalCount/PAGE_SIZE));
   if(page>=pages)page=pages-1;
-  const pagination='<div class="directory-pagination"><span class="form-note">Page '+(page+1)+' of '+pages+'. '+placementCount+' opportunities. '+employerCount+' companies to contact</span><div><button id="discovery-prev" class="btn light" type="button" '+(page===0?'disabled':'')+'>Previous</button> <button id="discovery-next" class="btn light" type="button" '+((page+1)*PAGE_SIZE>=totalCount?'disabled':'')+'>Next</button></div></div>';
+  const pagination='<div class="directory-pagination"><span class="form-note">Directory results page '+(page+1)+' of '+pages+'. '+placementCount+(placementCount===1?' opportunity':' opportunities')+'. '+employerCount+(employerCount===1?' company':' companies')+' to contact</span><div><button id="discovery-prev" class="btn light" type="button" '+(page===0?'disabled':'')+'>Previous</button> <button id="discovery-next" class="btn light" type="button" '+((page+1)*PAGE_SIZE>=totalCount?'disabled':'')+'>Next</button></div></div>';
   host.innerHTML='<section class="discovery-section"><h2>Published opportunities</h2><p class="form-note">Specific roles and programmes with an application route. Availability labels show whether the employer has confirmed an opening.</p>'+opportunityHtml+'</section><section class="discovery-section"><h2>Organisations to contact</h2><p class="form-note">Employers and ITF directory leads. A directory entry is not a confirmed vacancy.</p>'+directoryHtml+'</section>'+pagination;
  };
  async function runSearch(reset=true){
@@ -191,6 +191,7 @@ async function placements(){
   loading=true;
   const current=++requestVersion;
   const q=value('discovery-query'),st=value('discovery-state'),cr=value('discovery-course');
+  window.dispatchEvent(new CustomEvent('siwespath:placement-filter',{detail:{q,state:st,course:cr}}));
   const statusEl=document.getElementById('discovery-status');if(statusEl)statusEl.textContent='Searching the full opportunity and employer directories…';
   host.innerHTML='<p>Loading search results…</p>';
   try{
@@ -212,7 +213,7 @@ async function placements(){
    // so the count and pagination match what the student can see.
    if(!opps.error&&page===0&&placementsData.length>=placementCount)placementCount=placementsData.filter(renderable).length;
    const partialNote=opps.error||employers.error?' Some results could not load. The big-company programmes above are still available.':'';
-   const countText=placementCount+' published opportunities and '+employerCount+' organisation leads match this search.'+partialNote;
+   const countText='Directory search below: '+placementCount+(placementCount===1?' published opportunity':' published opportunities')+' and '+employerCount+(employerCount===1?' organisation lead':' organisation leads')+' match. Big-company programmes above are counted separately.'+partialNote;
    const statusNow=document.getElementById('discovery-status');if(statusNow)statusNow.textContent=countText;
    const next=new URL(location.href);
    ['search','state','course'].forEach(key=>next.searchParams.delete(key));

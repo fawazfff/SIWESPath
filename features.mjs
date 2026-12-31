@@ -108,7 +108,7 @@ export function makeFeatures(H) {
     const typeLabel = isLead
       ? 'Lead only, not verified. Check the employer page first'
       : linkType === 'form' ? 'Application form' : 'Official company page';
-    const statusLabel = (days !== null && days < 0 && p.status === 'open')
+    const statusLabel = (days !== null && days < 0)
       ? 'Closed ' + fmt(p.closing_date)
       : (p.status_label || p.status || '');
     let applyLabel = p.link_label || '';
@@ -154,8 +154,22 @@ export function makeFeatures(H) {
       const partialNote = (verifiedResult.status === 'rejected' || leadsResult.status === 'rejected')
         ? '<p class="form-note">Some programmes could not load, so this list may be incomplete. Refresh to try again.</p>' : '';
       const programmes = [...verifiedProgrammes, ...leads];
+      const searchState = { q: '', state: '', course: '' };
+      const initialParams = new URLSearchParams(location.search);
+      searchState.q = initialParams.get('search') || '';
+      searchState.state = initialParams.get('state') || '';
+      searchState.course = initialParams.get('course') || '';
+      const matchesSearch = p => {
+        const text = norm([p.company, p.employer, p.role, p.location, p.eligibility, p.category, ...(p.tags || [])].filter(Boolean).join(' '));
+        if (searchState.q && !searchState.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(norm(w)))) return false;
+        if (searchState.state && !text.includes(norm(searchState.state))) return false;
+        if (searchState.course && !searchState.course.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(norm(w)))) return false;
+        return true;
+      };
+      let activeFilter = 'all';
       const paint = filter => {
-        let rows = programmes.slice();
+        activeFilter = filter;
+        let rows = programmes.filter(matchesSearch);
         if (['siwes','graduate','trainee','nysc'].includes(filter)) rows = rows.filter(p => (p.category || 'siwes') === filter);
         if (filter === 'graduates') rows = rows.filter(p => ['graduate','trainee','nysc'].includes(p.category));
         if (filter === 'open') rows = rows.filter(p => p.status === 'open' && p.verified !== false && p.link_type !== 'lead' && !(daysUntil(p.closing_date) < 0));
@@ -164,16 +178,18 @@ export function makeFeatures(H) {
           .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
         const list = host.querySelector('#curated-list');
         if (!list || stale()) return;
+        const countEl = host.querySelector('#curated-count');
+        if (countEl) countEl.textContent = rows.length + (rows.length === 1 ? ' big-company programme matches' : ' big-company programmes match') + ' the filters above. This list is separate from the directory search results below.';
         list.innerHTML = rows.length
           ? '<div class="placement-list">' + rows.map(programmeCard).join('') + '</div>'
-          : '<div class="empty-state"><b>Nothing here right now.</b><p>Try another filter above, or see when applications usually open.</p><a class="btn coral" href="/seasons" data-link>When to apply</a></div>';
+          : '<div class="empty-state"><b>No big-company programmes match.</b><p>Try a broader search, clear the state or course filter, or see when applications usually open.</p><a class="btn coral" href="/seasons" data-link>When to apply</a></div>';
         bindReminders(host);
         paintSaved(host);
       };
       const requested = new URLSearchParams(location.search).get('cat');
       const initialFilter = ['siwes','graduates','graduate','trainee','nysc','open','paid','closing'].includes(requested) ? requested : 'all';
       host.innerHTML = '<h2>SIWES and graduate programmes</h2><p class="form-note">SIWESPath now covers SIWES placements, graduate internships, graduate trainee programmes and NYSC roles. Cards marked Official company page link to the company. Cards marked Application form open a form, so check who runs it before you submit personal details. Cards marked Lead only are from job sites and are not verified, so check the employer page before you apply. Never pay anyone for a placement. Read the guides: <a href="/guides/graduate-internships-nigeria">graduate internships in Nigeria</a> and <a href="/guides/graduate-trainee-programmes-nigeria">graduate trainee programmes in Nigeria</a>.</p>' + partialNote +
-        '<div id="saved-programmes"></div>' +
+        '<div id="saved-programmes"></div><p id="curated-count" class="form-note" aria-live="polite"></p>' +
         '<div class="chip-row" role="group" aria-label="Programme filters">' +
         [['all', 'All'], ['siwes', 'SIWES'], ['graduates', 'Graduate programmes'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC'], ['open', 'Open (verified)'], ['paid', 'Paid'], ['closing', 'Closing in 30 days']].map(([k, label]) =>
           '<button type="button" aria-pressed="' + (k === initialFilter) + '" class="btn light chip-btn' + (k === initialFilter ? ' active' : '') + '" data-filter="' + k + '">' + label + '</button>').join('') + '</div><div id="curated-list"></div>';
@@ -182,6 +198,12 @@ export function makeFeatures(H) {
         paint(b.dataset.filter);
       });
       paint(initialFilter);
+      const onFilter = e => {
+        if (stale()) { window.removeEventListener('siwespath:placement-filter', onFilter); return; }
+        Object.assign(searchState, e.detail || {});
+        paint(activeFilter);
+      };
+      window.addEventListener('siwespath:placement-filter', onFilter);
     } catch {
       if (stale()) return;
       host.innerHTML = '<h2>SIWES and graduate programmes</h2><div id="saved-programmes"></div>' + msg('Programmes could not load. Check your internet, then try again.', true) +
@@ -216,8 +238,14 @@ export function makeFeatures(H) {
       ? '<p class="form-note">Part of this page could not load, so some dates may be missing. Refresh to try again.</p>' : '';
     const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const thisMonth = new Date().getMonth();
-    const closing = [...programmes, ...leads].filter(p => { const d = daysUntil(p.closing_date); return p.status !== 'closed' && d !== null && d >= 0; })
-      .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
+    const closingByKey = new Map();
+    for (const p of [...programmes, ...leads]) {
+      const d = daysUntil(p.closing_date);
+      if (p.status === 'closed' || d === null || d < 0) continue;
+      const key = norm((p.employer || p.company) + '|' + p.role);
+      if (!closingByKey.has(key)) closingByKey.set(key, p);
+    }
+    const closing = [...closingByKey.values()].sort((a, b) => a.closing_date.localeCompare(b.closing_date));
     const ordered = months.map((m,i)=>i).slice(thisMonth).concat(months.map((m,i)=>i).slice(0,thisMonth));
     const emptyMonths = [];
     const byMonth = ordered.map(i => {
@@ -225,7 +253,7 @@ export function makeFeatures(H) {
       const entries = seasons.filter(s => s.month_index === i);
       if (!entries.length) { emptyMonths.push(m); return ''; }
       return '<article class="season-card' + (i === thisMonth ? ' current' : '') + '"><h3>' + m + (i === thisMonth ? ' <span class="deadline-chip soon">This month</span>' : '') + '</h3>' +
-        entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b><p>' + esc(s.note) + '</p>' + saveButton('season:' + i + ':' + s.programme, s.programme + ' (' + m + ')') + '</div>').join('') + '</article>';
+        entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b> <span class="deadline-chip">Usual season, not confirmed open</span><p>' + esc(s.note) + '</p>' + saveButton('season:' + i + ':' + s.programme, s.programme + ' (' + m + ')') + '</div>').join('') + '</article>';
     }).join('') + (emptyMonths.length && seasons.length ? '<p class="form-note">No tracked applications usually open in: ' + emptyMonths.join(', ') + '.</p>' : '');
     render(shell('When to apply', 'When applications usually open.', 'Big companies open SIWES and graduate applications only at certain times of year. Miss it and you may wait months. This page shows those times, from past rounds. Always check the company page for this year.',
       partialNote + '<div id="saved-programmes"></div>' +
@@ -268,7 +296,7 @@ export function makeFeatures(H) {
         return;
       }
       const rows = filtered.slice(page * PAGE, page * PAGE + PAGE);
-      status.textContent = filtered.length + ' companies match. Showing ' + rows.length + ' on page ' + (page + 1) + '.' +
+      status.textContent = filtered.length + (filtered.length === 1 ? ' company matches' : ' companies match') + '. Showing ' + rows.length + ' on page ' + (page + 1) + '.' +
         (loadError ? ' ' + loadError : '') + (capNote ? ' ' + capNote : '');
       results.innerHTML = (rows.length ? '<div class="placement-list">' + rows.map(x =>
         '<article class="placement-row"><div class="placement-meta"><span>' + esc(x.course_area || 'Course not stated') + '</span><span>' + esc(x.state || '') + '</span></div><h3>' + esc(x.company) + '</h3>' +
@@ -364,7 +392,10 @@ export function makeFeatures(H) {
         x.state = stateByKey.get(norm(x.state));
       }
       x.course_area = String(x.course_area || '').trim().replace(/\s+/g, ' ');
-      x._courseParts = x.course_area.split(/[,;]/).map(c => c.trim()).filter(c => c && c.length <= 60);
+      x._courseParts = x.course_area.split(/[,;]/).map(c => c.trim()).filter(c =>
+        c && c.length >= 3 && c.length <= 40 && c.split(/\s+/).length <= 4 &&
+        /^[A-Za-z][A-Za-z &/'-]*$/.test(c) &&
+        !/\b(eligib\w*|level|students?|must|degree|cgpa|years?|apply|applicants?|required|minimum|school|university|polytechnic|ond|hnd|bsc|nysc|siwes|industrial training)\b/i.test(c));
       for (const c of x._courseParts) if (!courseByKey.has(norm(c))) courseByKey.set(norm(c), c);
     }
     const states = [...stateByKey.values()].sort((a, b) => a.localeCompare(b));
