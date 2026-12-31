@@ -12,9 +12,15 @@ async function loadJson(path) {
 }
 export function daysUntil(dateStr, now = new Date()) {
   if (!dateStr) return null;
-  const end = new Date(String(dateStr).slice(0, 10) + 'T23:59:59');
-  if (Number.isNaN(end.getTime())) return null;
-  return Math.ceil((end - now) / 86400000);
+  const m = String(dateStr).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  // Compare calendar days, not instants: closing today is 0 all day,
+  // tomorrow is 1, yesterday is -1, whatever the local timezone or hour.
+  const endDay = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  const check = new Date(endDay);
+  if (check.getUTCFullYear() !== +m[1] || check.getUTCMonth() !== +m[2] - 1 || check.getUTCDate() !== +m[3]) return null;
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((endDay - today) / 86400000);
 }
 export function countdownChip(esc, dateStr) {
   const d = daysUntil(dateStr);
@@ -37,8 +43,10 @@ export function makeFeatures(H) {
     if (!Array.isArray(raw)) return [];
     return raw.map(x => typeof x === 'string'
       ? { id: x, label: x }
-      : { id: String(x.id || x.label || ''), label: String(x.label || x.id || ''), apply_url: x.apply_url || '' })
-      .filter(x => x.id && x.label);
+      : (x && typeof x === 'object' && !Array.isArray(x)
+        ? { id: String(x.id || x.label || ''), label: String(x.label || x.id || ''), apply_url: String(x.apply_url || '') }
+        : null))
+      .filter(x => x && x.id && x.label);
   }
   function writeSaved(list) {
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch {}
@@ -129,13 +137,17 @@ export function makeFeatures(H) {
   }
 
   // Curated programmes section injected into the placements page.
+  let curatedRun = 0;
   async function curatedSection() {
     const host = document.querySelector('#curated-programmes');
     if (!host) return;
+    const run = ++curatedRun;
+    const stale = () => run !== curatedRun || !document.contains(host);
     host.innerHTML = '<h2>SIWES and graduate programmes</h2><div id="saved-programmes"></div><p class="form-note" aria-live="polite">Loading programmes...</p>';
     paintSaved(host);
     try {
       const [verifiedResult, leadsResult] = await Promise.allSettled([loadJson('/data/programmes.json'), loadJson('/data/graduate-leads.json')]);
+      if (stale()) return; // user left, or a newer run replaced this one
       const verifiedProgrammes = verifiedResult.status === 'fulfilled' ? verifiedResult.value : [];
       const leads = leadsResult.status === 'fulfilled' ? leadsResult.value : [];
       if (!verifiedProgrammes.length && !leads.length) throw new Error('no programmes');
@@ -150,7 +162,9 @@ export function makeFeatures(H) {
         if (filter === 'paid') rows = rows.filter(p => p.paid);
         if (filter === 'closing') rows = rows.filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0 && d <= 30; })
           .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
-        host.querySelector('#curated-list').innerHTML = rows.length
+        const list = host.querySelector('#curated-list');
+        if (!list || stale()) return;
+        list.innerHTML = rows.length
           ? '<div class="placement-list">' + rows.map(programmeCard).join('') + '</div>'
           : '<div class="empty-state"><b>Nothing here right now.</b><p>Try another filter above, or see when applications usually open.</p><a class="btn coral" href="/seasons" data-link>When to apply</a></div>';
         bindReminders(host);
@@ -169,6 +183,7 @@ export function makeFeatures(H) {
       });
       paint(initialFilter);
     } catch {
+      if (stale()) return;
       host.innerHTML = '<h2>SIWES and graduate programmes</h2><div id="saved-programmes"></div>' + msg('Programmes could not load. Check your internet, then try again.', true) +
         '<button type="button" class="btn coral" id="curated-retry">Try again</button>';
       paintSaved(host);
@@ -201,7 +216,7 @@ export function makeFeatures(H) {
       ? '<p class="form-note">Part of this page could not load, so some dates may be missing. Refresh to try again.</p>' : '';
     const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const thisMonth = new Date().getMonth();
-    const closing = [...programmes, ...leads].filter(p => { const d = daysUntil(p.closing_date); return d !== null && d >= 0; })
+    const closing = [...programmes, ...leads].filter(p => { const d = daysUntil(p.closing_date); return p.status !== 'closed' && d !== null && d >= 0; })
       .sort((a, b) => a.closing_date.localeCompare(b.closing_date));
     const ordered = months.map((m,i)=>i).slice(thisMonth).concat(months.map((m,i)=>i).slice(0,thisMonth));
     const emptyMonths = [];
@@ -210,7 +225,7 @@ export function makeFeatures(H) {
       const entries = seasons.filter(s => s.month_index === i);
       if (!entries.length) { emptyMonths.push(m); return ''; }
       return '<article class="season-card' + (i === thisMonth ? ' current' : '') + '"><h3>' + m + (i === thisMonth ? ' <span class="deadline-chip soon">This month</span>' : '') + '</h3>' +
-        entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b><p>' + esc(s.note) + '</p>' + saveButton(s.programme, s.programme) + '</div>').join('') + '</article>';
+        entries.map(s => '<div class="season-entry"><b>' + esc(s.programme) + '</b><p>' + esc(s.note) + '</p>' + saveButton('season:' + i + ':' + s.programme, s.programme + ' (' + m + ')') + '</div>').join('') + '</article>';
     }).join('') + (emptyMonths.length && seasons.length ? '<p class="form-note">No tracked applications usually open in: ' + emptyMonths.join(', ') + '.</p>' : '');
     render(shell('When to apply', 'When applications usually open.', 'Big companies open SIWES and graduate applications only at certain times of year. Miss it and you may wait months. This page shows those times, from past rounds. Always check the company page for this year.',
       partialNote + '<div id="saved-programmes"></div>' +
@@ -278,7 +293,7 @@ export function makeFeatures(H) {
       if (!qEl) return;
       const q = norm(qEl.value);
       const st = document.querySelector('#dir-state').value, cr = document.querySelector('#dir-course').value;
-      filtered = all.filter(x => (!q || norm(x.company + ' ' + (x.city || '') + ' ' + (x.address || '') + ' ' + (x.course_area || '') + ' ' + (x.state || '')).includes(q)) && (!st || x.state === st) && (!cr || x.course_area === cr));
+      filtered = all.filter(x => (!q || norm(x.company + ' ' + (x.city || '') + ' ' + (x.address || '') + ' ' + (x.course_area || '') + ' ' + (x.state || '')).includes(q)) && (!st || x.state === st) && (!cr || (x._courseParts || []).some(c => norm(c) === norm(cr))));
       page = 0; paint();
     };
     const form = document.querySelector('#dir-form');
@@ -292,31 +307,68 @@ export function makeFeatures(H) {
     paint();
 
     let seed = [], existing = [], seedFailed = false, dbFailed = false;
+    // Ordered so any cap cuts a predictable tail, paged in 1000s (the usual
+    // server row cap) up to 2000, plus one extra row to detect truncation.
+    const fetchDirectory = async () => {
+      const rows = [];
+      for (let from = 0; from <= 2000; from += 1000) {
+        const { data, error } = await supabase.from('itf_employer_directory')
+          .select('organisation,address,state,contact_phone,contact_email,business_line,courses,official_url,application_url')
+          .order('organisation', { ascending: true })
+          .range(from, Math.min(from + 999, 2000));
+        if (error) return { data: rows, error };
+        rows.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return { data: rows, error: null };
+    };
     const [seedResult, dbResult] = await Promise.allSettled([
       loadJson('/data/directory-seed.json'),
-      supabase.from('itf_employer_directory')
-        .select('organisation,address,state,contact_phone,contact_email,business_line,courses,official_url,application_url').limit(501)
+      fetchDirectory()
     ]);
     if (!form || !document.contains(form)) return; // user already left this page
     if (seedResult.status === 'fulfilled' && Array.isArray(seedResult.value)) seed = seedResult.value;
     else seedFailed = true;
-    if (dbResult.status === 'fulfilled' && !dbResult.value.error) {
+    if (dbResult.status === 'fulfilled' && (dbResult.value.data.length || !dbResult.value.error)) {
       const data = dbResult.value.data || [];
-      if (data.length > 500) capNote = 'Note: the live directory has more than 500 records, so only the first 500 are loaded here. Search may miss some companies.';
-      existing = data.slice(0, 500).map(x => ({ company: x.organisation, course_area: x.courses || x.business_line || '', city: '', state: x.state || '', address: x.address || '', email: x.contact_email, phone: x.contact_phone, url: x.application_url || x.official_url }));
+      if (dbResult.value.error) dbFailed = true; // a later page failed; keep what arrived
+      if (data.length > 2000) capNote = 'Note: the live directory has more than 2000 records, so only the first 2000 (A to Z by company) are loaded here. Search may miss some companies.';
+      existing = data.slice(0, 2000).map(x => ({ company: x.organisation, course_area: x.courses || x.business_line || '', city: '', state: x.state || '', address: x.address || '', email: x.contact_email, phone: x.contact_phone, url: x.application_url || x.official_url }));
     } else dbFailed = true;
     if (seedFailed && dbFailed) loadError = 'Both company lists failed to load.';
     else if (seedFailed) loadError = 'One company list could not load, so results may be incomplete.';
     else if (dbFailed) loadError = 'The live directory could not load, so results may be incomplete.';
-    const seen = new Set(); all = [];
+    const byKey = new Map(); all = [];
     for (const row of [...existing, ...seed]) {
+      if (!row.company) continue;
       const key = norm(row.company) + '|' + norm(row.state);
-      if (!row.company || seen.has(key)) continue;
-      seen.add(key); all.push(row);
+      const prev = byKey.get(key);
+      if (!prev) { byKey.set(key, row); all.push(row); continue; }
+      // Same company in both lists: fill gaps (seed city/course especially)
+      // instead of discarding the duplicate outright.
+      for (const k of ['city', 'address', 'state', 'email', 'phone', 'url']) if (!prev[k] && row[k]) prev[k] = row[k];
+      if (row.course_area && !norm(prev.course_area).includes(norm(row.course_area))) {
+        prev.course_area = prev.course_area ? prev.course_area + ', ' + row.course_area : row.course_area;
+      }
     }
     all.sort((a, b) => a.company.localeCompare(b.company));
-    const states = [...new Set(all.map(x => x.state).filter(Boolean))].sort();
-    const courses = [...new Set(all.map(x => x.course_area).filter(Boolean))].sort();
+    // Normalise filter values: collapse whitespace, dedupe case-insensitively
+    // (first spelling wins), and split comma/semicolon course lists so one
+    // polluted long value does not become a giant filter option. Overly long
+    // fragments are dropped as options; those rows stay findable by search.
+    const stateByKey = new Map(), courseByKey = new Map();
+    for (const x of all) {
+      x.state = String(x.state || '').trim().replace(/\s+/g, ' ');
+      if (x.state) {
+        if (!stateByKey.has(norm(x.state))) stateByKey.set(norm(x.state), x.state);
+        x.state = stateByKey.get(norm(x.state));
+      }
+      x.course_area = String(x.course_area || '').trim().replace(/\s+/g, ' ');
+      x._courseParts = x.course_area.split(/[,;]/).map(c => c.trim()).filter(c => c && c.length <= 60);
+      for (const c of x._courseParts) if (!courseByKey.has(norm(c))) courseByKey.set(norm(c), c);
+    }
+    const states = [...stateByKey.values()].sort((a, b) => a.localeCompare(b));
+    const courses = [...courseByKey.values()].sort((a, b) => a.localeCompare(b));
     const prevState = stateSel ? stateSel.value : '', prevCourse = courseSel ? courseSel.value : '';
     if (stateSel) { stateSel.innerHTML = '<option value="">All states</option>' + states.map(s => '<option>' + esc(s) + '</option>').join(''); stateSel.value = prevState; }
     if (courseSel) { courseSel.innerHTML = '<option value="">All courses</option>' + courses.map(s => '<option>' + esc(s) + '</option>').join(''); courseSel.value = prevCourse; }
@@ -389,9 +441,12 @@ export function makeFeatures(H) {
       stopTimer();
       const mode = modes[modeKey];
       const questions = mode.questions();
-      let i = 0, seconds = mode.minutes * 60;
+      let i = 0, endAt = null;
       const answers = new Array(questions.length).fill(null);
-      const timerText = () => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
+      // Derive remaining time from the end timestamp, so background-tab
+      // throttling of setInterval cannot stretch the 10 minutes.
+      const secondsLeft = () => endAt === null ? mode.minutes * 60 : Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      const timerText = () => { const s = secondsLeft(); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' left'; };
       const finish = () => {
         stopTimer();
         const score = questions.filter((q, n) => answers[n] === q.answer).length;
@@ -426,13 +481,13 @@ export function makeFeatures(H) {
       host.innerHTML = '<div class="workbench"><h3>' + esc(mode.label) + '</h3><p>10 questions. 10 minutes. The timer starts when you tap Start.</p><button type="button" class="btn coral" id="prep-start">Start</button></div>';
       host.querySelector('#prep-start').onclick = () => {
         stopTimer();
+        endAt = Date.now() + mode.minutes * 60 * 1000;
         timer = setInterval(() => {
           if (!document.contains(host)) { stopTimer(); return; }
-          seconds--;
-          if (seconds <= 0) { seconds = 0; finish(); return; }
+          if (Date.now() >= endAt) { finish(); return; }
           const el = document.querySelector('#prep-timer');
           if (el) el.textContent = timerText();
-        }, 1000);
+        }, 250);
         paint();
       };
       window.scrollTo(0, host.offsetTop - 90);
@@ -456,13 +511,20 @@ export function makeFeatures(H) {
     const hasDraft = Object.values(draft).some(x => String(x || '').trim());
     const val = (name, fallback = '') => esc(draft[name] !== undefined && draft[name] !== '' ? draft[name] : fallback);
     const v = k => profile[k] || '';
+    // Profile CGPA is a bare number with a separate scale (4 or 5). Only
+    // append the scale when the profile actually knows it; never invent one.
+    const profileCgpa = (() => {
+      const raw = String(v('cgpa')).trim();
+      const scale = Number(profile.cgpa_scale);
+      return raw && !raw.includes('/') && [4, 5].includes(scale) ? raw + '/' + scale.toFixed(1) : raw;
+    })();
     render(shell('CV builder', 'Make a clean one-page CV.', 'Fill in what you have. We check what is missing and build a tidy CV you can print or save as PDF. We never invent experience for you.',
       (guestNote ? '<p class="form-note">' + esc(guestNote) + '</p>' : '') +
       (hasDraft ? '<p class="form-note" id="cv-draft-note">Draft restored from this device. It saves automatically as you type.</p>' : '<p class="form-note" id="cv-draft-note">Your draft saves automatically on this device as you type.</p>') +
       '<div class="content-grid"><form id="cv-form" class="workbench app-form" novalidate><h3>Your details</h3>' +
       [['Full name', 'full_name', val('full_name', v('full_name'))], ['Email', 'email', val('email', user?.email || '')], ['Phone / WhatsApp', 'phone', val('phone', v('phone'))],
        ['Institution', 'institution', val('institution', v('institution'))], ['Course of study', 'course', val('course', v('course_of_study'))], ['Level (e.g. 300)', 'level', val('level', v('level'))],
-       ['CGPA with scale (optional, e.g. 3.8/5.0)', 'cgpa', val('cgpa', v('cgpa'))], ['State you live in (optional)', 'state', val('state', v('state'))]].map(([label, name, value]) =>
+       ['CGPA with scale (optional, e.g. 3.8/5.0)', 'cgpa', val('cgpa', profileCgpa)], ['State you live in (optional)', 'state', val('state', v('state'))]].map(([label, name, value]) =>
         '<label class="app-field"><span>' + label + '</span><input name="' + name + '" value="' + value + '"' + (name === 'email' ? ' type="email" autocomplete="email"' : name === 'phone' ? ' type="tel" autocomplete="tel"' : name === 'full_name' ? ' autocomplete="name"' : '') + '></label>').join('') +
       '<label class="app-field"><span>Skills (comma separated)</span><textarea name="skills" rows="2" placeholder="e.g. Excel, Python, AutoCAD, report writing">' + val('skills') + '</textarea></label>' +
       '<label class="app-field"><span>Experience or projects (one per line, only what is true)</span><textarea name="experience" rows="4" placeholder="e.g. Built a class attendance spreadsheet used by 40 students">' + val('experience') + '</textarea></label>' +
@@ -485,8 +547,13 @@ export function makeFeatures(H) {
     const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(readForm())); } catch {} };
     form.addEventListener('input', saveDraft);
     document.querySelector('#cv-clear-draft').onclick = () => {
+      // Clear fields directly: form.reset() would restore the profile/draft
+      // values baked into the HTML. Setting .value fires no input event, so
+      // the auto-save listener does not immediately re-save an empty draft.
+      form.querySelectorAll('input, textarea, select').forEach(el => { el.value = ''; el.defaultValue = ''; });
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
-      form.reset();
+      const note = document.querySelector('#cv-draft-note');
+      if (note) note.textContent = 'Draft cleared. Your draft saves automatically on this device as you type.';
       document.querySelector('#cv-preview').innerHTML = '<p class="muted">Draft cleared. Your CV preview will appear here after you tap Build my CV.</p>';
       document.querySelector('#cv-score').innerHTML = '';
       feedback.innerHTML = msg('Saved draft cleared from this device.');
@@ -514,6 +581,15 @@ export function makeFeatures(H) {
       return data;
     };
     const lines = s => s.split('\n').map(x => x.trim()).filter(Boolean);
+    // '300', '300L' and '300 level' all render as '300 level' (once);
+    // anything else (e.g. 'ND 2') is shown as typed.
+    const levelLabel = raw => {
+      const s = String(raw || '').trim().replace(/\s+/g, ' ');
+      if (!s || /level$/i.test(s)) return s;
+      if (/^\d+\s*l$/i.test(s)) return s.replace(/\s*l$/i, '') + ' level';
+      if (/^\d+$/.test(s)) return s + ' level';
+      return s;
+    };
     const buildPreview = data => {
       const checks = [['full_name', 'name'], ['email', 'email'], ['phone', 'phone'], ['institution', 'institution'], ['course', 'course'], ['level', 'level'], ['skills', 'skills'], ['experience', 'experience or projects'], ['objective', 'SIWES objective']];
       const missing = checks.filter(([k]) => !data[k]).map(([, label]) => label);
@@ -523,7 +599,7 @@ export function makeFeatures(H) {
       document.querySelector('#cv-preview').innerHTML =
         '<h2>' + esc(data.full_name) + '</h2><p class="cv-contact">' + esc([data.email, data.phone, data.state].filter(Boolean).join(', ')) + '</p>' +
         (data.objective ? '<h4>Objective</h4><p>' + esc(data.objective) + '</p>' : '') +
-        '<h4>Education</h4><p>' + esc([data.course, data.institution].filter(Boolean).join(', ')) + (data.level ? '. ' + esc(String(data.level).replace(/l$/i, '')) + ' level' : '') + (data.cgpa ? '. CGPA ' + esc(data.cgpa) : '') + '</p>' +
+        '<h4>Education</h4><p>' + esc([data.course, data.institution].filter(Boolean).join(', ')) + (data.level ? '. ' + esc(levelLabel(data.level)) : '') + (data.cgpa ? '. CGPA ' + esc(data.cgpa) : '') + '</p>' +
         (data.skills ? '<h4>Skills</h4><p>' + esc(data.skills) + '</p>' : '') +
         (data.experience ? '<h4>Experience and projects</h4><ul>' + lines(data.experience).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
         '<p class="cv-foot">Available for SIWES industrial training. Placement letter available on request.</p>';
@@ -534,7 +610,7 @@ export function makeFeatures(H) {
       '',
       ...(data.objective ? ['OBJECTIVE', data.objective, ''] : []),
       'EDUCATION',
-      [data.course, data.institution].filter(Boolean).join(', ') + (data.level ? '. ' + String(data.level).replace(/l$/i, '') + ' level' : '') + (data.cgpa ? '. CGPA ' + data.cgpa : ''),
+      [data.course, data.institution].filter(Boolean).join(', ') + (data.level ? '. ' + levelLabel(data.level) : '') + (data.cgpa ? '. CGPA ' + data.cgpa : ''),
       ...(data.skills ? ['', 'SKILLS', data.skills] : []),
       ...(data.experience ? ['', 'EXPERIENCE AND PROJECTS', ...lines(data.experience).map(x => '- ' + x)] : []),
       '',
@@ -640,7 +716,14 @@ export function makeFeatures(H) {
         ? [['Name', get('name')], ['Email or WhatsApp', get('contact')], ['Course and level', get('course')], ['Institution', get('institution')], ['Where I want to train', get('where')], ['What I need help with', get('help')]]
         : [['Name', get('name')], ['Email or WhatsApp', get('contact')], ['Where I did SIWES', get('where')], ['Course', get('course')], ['Year I finished SIWES', get('year')], ['What I can help with', get('help')], ['Availability', get('availability')]];
       const body = rows.filter(([, value]) => value).map(([label, value]) => label + ': ' + value).join('\n');
-      return { form, subject, body, missing: rows.filter(([label, value]) => ['Name', 'Email or WhatsApp', 'Course and level', 'Course', 'Where I did SIWES', 'What I need help with', 'What I can help with'].includes(label) && !value).map(([label]) => label) };
+      const missing = rows.filter(([label, value]) => ['Name', 'Email or WhatsApp', 'Course and level', 'Course', 'Where I did SIWES', 'What I need help with', 'What I can help with'].includes(label) && !value).map(([label]) => label);
+      const contact = get('contact');
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+      const isPhone = /^\+?\d{7,15}$/.test(contact.replace(/[\s\-()]/g, ''));
+      if (contact && !isEmail && !isPhone) missing.push('a valid email address or WhatsApp number (digits only, with country code if you are outside Nigeria)');
+      const year = get('year');
+      if (year && !/^(19|20)\d{2}$/.test(year)) missing.push('the year you finished SIWES as four digits, e.g. 2025');
+      return { form, subject, body, missing };
     };
     const copyText = async text => {
       if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }

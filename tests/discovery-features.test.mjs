@@ -84,3 +84,19 @@ test('graduate SEO pages and verified dates', () => {
   assert.ok(leads.every(p => p.last_checked === '2026-12-28'));
   assert.ok(!leads.some(p => p.status === 'open' && p.closing_date && p.closing_date < '2026-12-28'));
 });
+test('audit fixes: countdown calendar days, summary handler, reset cap, llms/sitemap', () => {
+  const now = new Date('2026-12-31T09:00:00');
+  assert.equal(daysUntil('2026-12-31', now), 0);
+  assert.equal(daysUntil('2027-01-01', now), 1);
+  assert.equal(daysUntil('2026-12-30', now), -1);
+  assert.equal(daysUntil('2026-02-31', now), null);
+  const app = read('app.js');
+  assert.ok(app.includes("querySelectorAll('.entry-history').forEach"));
+  assert.ok(app.includes('maxlength="128"'));
+  assert.ok(app.includes("'/employers','/sign-in','/sign-up'"));
+  const llms = read('llms.txt');
+  for (const p of ['/mentors','/resources','/companies']) assert.ok(llms.includes('https://siwespath.vercel.app'+p), p);
+  const sitemap = read('sitemap.xml');
+  assert.ok(!sitemap.includes('/sign-up') && !sitemap.includes('/sign-in') && !sitemap.includes('/employers'));
+  assert.ok(!read('index.html').includes('href="/demo.html"'));
+});
