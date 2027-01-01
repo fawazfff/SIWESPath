@@ -605,9 +605,17 @@ export function makeFeatures(H) {
       const scale = Number(profile.cgpa_scale);
       return raw && !raw.includes('/') && [4, 5].includes(scale) ? raw + '/' + scale.toFixed(1) : raw;
     })();
-    render(shell('CV builder', 'Make a clean one-page CV.', 'Fill in what you have. We check what is missing and build a tidy CV you can print or save as PDF. We never invent experience for you.',
+    render(shell('CV builder', 'Make a clean one-page CV.', 'Upload a CV you already have, or fill in what you have below. We check what is missing and build a tidy CV you can print or save as PDF. We never invent experience for you.',
       (guestNote ? '<p class="form-note">' + esc(guestNote) + '</p>' : '') +
       (hasDraft ? '<p class="form-note" id="cv-draft-note">Draft restored from this device. It saves automatically as you type.</p>' : '<p class="form-note" id="cv-draft-note">Your draft saves automatically on this device as you type.</p>') +
+      '<section class="workbench cv-upload"><h3>Already have a CV? Upload it</h3>' +
+      '<p>Choose a PDF, Word .docx or .txt file. We read it on this device and fill the boxes below so you can check and edit everything. Your file is not sent to SIWESPath or any server. Only the filled boxes save as your draft on this device, same as typing.</p>' +
+      '<label class="cv-upload-label" for="cv-file">Choose CV file (PDF, .docx or .txt, up to 5 MB)</label>' +
+      '<input id="cv-file" class="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">' +
+      '<div id="cv-upload-status" aria-live="polite"></div>' +
+      '<details class="cv-paste"><summary>No file? Paste your CV text instead</summary>' +
+      '<label class="app-field"><span>Paste CV text</span><textarea id="cv-paste-text" rows="6" placeholder="Paste the words from your CV here"></textarea></label>' +
+      '<button class="btn light" type="button" id="cv-paste-use">Fill boxes from pasted text</button></details></section>' +
       '<div class="content-grid"><form id="cv-form" class="workbench app-form" novalidate><h3>Your details</h3>' +
       [['Full name', 'full_name', val('full_name', v('full_name'))], ['Email', 'email', val('email', user?.email || '')], ['Phone / WhatsApp', 'phone', val('phone', v('phone'))],
        ['Institution', 'institution', val('institution', v('institution'))], ['Course of study', 'course', val('course', v('course_of_study'))], ['Level (e.g. 300)', 'level', val('level', v('level'))],
@@ -643,6 +651,9 @@ export function makeFeatures(H) {
       if (note) note.textContent = 'Draft cleared. Your draft saves automatically on this device as you type.';
       document.querySelector('#cv-preview').innerHTML = '<p class="muted">Draft cleared. Your CV preview will appear here after you tap Build my CV.</p>';
       document.querySelector('#cv-score').innerHTML = '';
+      const fileInput = document.querySelector('#cv-file'); if (fileInput) fileInput.value = '';
+      const pasteText = document.querySelector('#cv-paste-text'); if (pasteText) pasteText.value = '';
+      const uploadStatus = document.querySelector('#cv-upload-status'); if (uploadStatus) uploadStatus.innerHTML = '';
       feedback.innerHTML = msg('Saved draft cleared from this device.');
     };
     // Name, a contact route and education are required before build, print,
@@ -753,6 +764,52 @@ export function makeFeatures(H) {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       feedback.innerHTML = msg('Text file downloaded. You can open it anywhere and paste it into a document.');
+    };
+    const uploadStatus = document.querySelector('#cv-upload-status');
+    const applyExtracted = (result, sourceLabel) => {
+      const entries = Object.entries(result.fields || {}).filter(([, value]) => String(value || '').trim());
+      if (!entries.length) {
+        uploadStatus.innerHTML = msg('We read ' + sourceLabel + ' but could not recognise a name, contact, school or skills in it. Nothing was filled in. Check the file is really your CV, or fill the boxes yourself below.', true);
+        return;
+      }
+      for (const [key, value] of entries) {
+        const el = form.elements.namedItem(key);
+        if (el) el.value = value;
+      }
+      saveDraft();
+      const data = readForm();
+      const missing = validate(data);
+      if (!missing.length) buildPreview(data);
+      uploadStatus.innerHTML = msg('Filled in from ' + sourceLabel + ': ' + result.found.join(', ') + '. Check every box below and fix anything wrong before you print or download.' +
+        (missing.length ? ' Still needed: ' + missing.map(m => m[1]).join(', ') + '.' : ' Your preview is ready below.'));
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.querySelector('#cv-file').addEventListener('change', async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      uploadStatus.innerHTML = msg('Reading ' + file.name + ' on this device…');
+      try {
+        const { extractCvText, extractCvFields } = await import('./cv-upload.mjs');
+        const text = await extractCvText(file);
+        applyExtracted(extractCvFields(text), 'your file');
+      } catch (error) {
+        uploadStatus.innerHTML = msg(error && error.message ? error.message : 'We could not read that file. Try PDF, .docx or .txt, or paste the text instead.', true);
+      } finally {
+        event.target.value = '';
+      }
+    });
+    document.querySelector('#cv-paste-use').onclick = async () => {
+      const text = document.querySelector('#cv-paste-text').value.trim();
+      if (text.length < 20) {
+        uploadStatus.innerHTML = msg('Paste more of your CV first, at least your name and contact details.', true);
+        return;
+      }
+      try {
+        const { extractCvFields } = await import('./cv-upload.mjs');
+        applyExtracted(extractCvFields(text), 'the pasted text');
+      } catch {
+        uploadStatus.innerHTML = msg('We could not read that pasted text. Fill the boxes yourself below.', true);
+      }
     };
   }
 
