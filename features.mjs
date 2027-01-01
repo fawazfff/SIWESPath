@@ -1,3 +1,4 @@
+const skeletonCards=(label)=>'<p class="loading-note" aria-live="polite">'+label+'</p><div aria-hidden="true">'+'<div class="skeleton-card"><div class="skeleton-line short"></div><div class="skeleton-line mid"></div><div class="skeleton-line"></div></div>'.repeat(3)+'</div>';
 // SIWESPath discovery features: application seasons, company directory,
 // curated programmes, aptitude practice, CV builder and mentors.
 // Data files under /data are factual seed records; always confirm on the
@@ -59,7 +60,7 @@ export function makeFeatures(H) {
       'First we send a confirmation link, and you are only subscribed after you tap it. Every alert has an unsubscribe link. ' +
       'Programmes with no published closing date cannot trigger an alert, so still check the employer page.</p>' +
       '<form id="alerts-form" class="app-form">' +
-      '<label class="app-field"><span>Your email</span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>' +
+      '<label class="app-field"><span>Your email</span><input name="email" type="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="you@example.com"></label>' +
       '<div class="chip-row" role="group" aria-label="Alert categories">' +
       cats.map(([k, label]) => '<label class="btn light chip-btn"><input type="checkbox" name="categories" value="' + k + '" checked> ' + label + '</label>').join('') + '</div>' +
       '<label class="form-note" style="display:block;margin:10px 0"><input type="checkbox" name="consent" required> Yes, email me SIWESPath deadline alerts. I can unsubscribe from any alert email.</label>' +
@@ -199,7 +200,7 @@ export function makeFeatures(H) {
     if (!host) return;
     const run = ++curatedRun;
     const stale = () => run !== curatedRun || !document.contains(host);
-    host.innerHTML = '<h2>SIWES and graduate programmes</h2><div id="saved-programmes"></div><p class="form-note" aria-live="polite">Loading programmes...</p>';
+    host.innerHTML = '<h2>SIWES and graduate programmes</h2><div id="saved-programmes"></div>'+skeletonCards('Loading programmes...');
     paintSaved(host);
     try {
       const [verifiedResult, leadsResult] = await Promise.allSettled([loadJson('/data/programmes.json'), loadJson('/data/graduate-leads.json')]);
@@ -271,7 +272,7 @@ export function makeFeatures(H) {
   }
 
   async function seasonsPage() {
-    render(shell('When to apply', 'When applications usually open.', 'Loading closing dates and seasons...', '<div id="saved-programmes"></div><p class="form-note" aria-live="polite">Loading...</p>'));
+    render(shell('When to apply', 'When applications usually open.', 'Loading closing dates and seasons...', '<div id="saved-programmes"></div>'+skeletonCards('Loading closing dates...')));
     paintSaved(document);
     const [seasonsResult, programmesResult, leadsResult] = await Promise.allSettled([
       loadJson('/data/seasons.json'), loadJson('/data/programmes.json'), loadJson('/data/graduate-leads.json')
@@ -325,7 +326,7 @@ export function makeFeatures(H) {
   async function directoryPage() {
     render(shell('Companies', 'Companies that take SIWES students and graduates.', 'Search by company, city, state or course. It is free. A company here has taken students before. It does not mean a space is open today, so check before you travel.',
       '<div class="discovery-toolbar"><form id="dir-form" class="discovery-search-form">' +
-      '<label class="app-field"><span>Search company, city or course</span><input id="dir-q" type="search" placeholder="e.g. Julius Berger, Ikeja, civil"></label>' +
+      '<label class="app-field"><span>Search company, city or course</span><input id="dir-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="e.g. Julius Berger, Ikeja, civil"></label>' +
       '<label class="app-field"><span>State</span><select id="dir-state"><option value="">All states</option></select></label>' +
       '<label class="app-field"><span>Course area</span><select id="dir-course"><option value="">All courses</option></select></label>' +
       '<div class="discovery-search-actions"><button class="btn coral" type="submit">Search companies</button></div></form></div>' +
@@ -342,6 +343,7 @@ export function makeFeatures(H) {
       if (!status || !results) return;
       if (!loaded) {
         status.textContent = 'Loading companies... Your search will apply as soon as they arrive.';
+        if (!results.innerHTML) results.innerHTML = skeletonCards('Loading companies...');
         return;
       }
       if (!all.length) {
@@ -620,7 +622,7 @@ export function makeFeatures(H) {
       [['Full name', 'full_name', val('full_name', v('full_name'))], ['Email', 'email', val('email', user?.email || '')], ['Phone / WhatsApp', 'phone', val('phone', v('phone'))],
        ['Institution', 'institution', val('institution', v('institution'))], ['Course of study', 'course', val('course', v('course_of_study'))], ['Level (e.g. 300)', 'level', val('level', v('level'))],
        ['CGPA with scale (optional, e.g. 3.8/5.0)', 'cgpa', val('cgpa', profileCgpa)], ['State you live in (optional)', 'state', val('state', v('state'))]].map(([label, name, value]) =>
-        '<label class="app-field"><span>' + label + '</span><input name="' + name + '" value="' + value + '"' + (name === 'email' ? ' type="email" autocomplete="email"' : name === 'phone' ? ' type="tel" autocomplete="tel"' : name === 'full_name' ? ' autocomplete="name"' : '') + '></label>').join('') +
+        '<label class="app-field"><span>' + label + '</span><input name="' + name + '" value="' + value + '"' + (name === 'email' ? ' type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false"' : name === 'phone' ? ' type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next"' : name === 'full_name' ? ' autocomplete="name"' : '') + '></label>').join('') +
       '<label class="app-field"><span>Skills (comma separated)</span><textarea name="skills" rows="2" placeholder="e.g. Excel, Python, AutoCAD, report writing">' + val('skills') + '</textarea></label>' +
       '<label class="app-field"><span>Experience or projects (one per line, only what is true)</span><textarea name="experience" rows="4" placeholder="e.g. Built a class attendance spreadsheet used by 40 students">' + val('experience') + '</textarea></label>' +
       '<label class="app-field"><span>What you want to learn (2 lines)</span><textarea name="objective" rows="2" placeholder="e.g. I want practical experience in network support and to learn how a real IT team works.">' + val('objective') + '</textarea></label>' +
