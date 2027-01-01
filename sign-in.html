@@ -562,6 +562,37 @@ body{background:#f7f8fc}
 .secondary-tools a{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:16px;text-decoration:none;color:inherit}
 .secondary-tools b{display:block;margin-bottom:4px}.secondary-tools span{color:#475467;font-size:13px;line-height:1.5}
 @media(max-width:760px){.secondary-tools{grid-template-columns:1fr 1fr}.hero{padding-top:28px}.hero h1{font-size:38px!important}.hero-art{display:none}}
+</style><style id="result-card-borders">
+/* Result cards: clear start and end on phone first */
+.placement-list{display:grid;gap:16px;border-top:0}
+.placement-row,.application-row,.entry-row,.summary-row,.season-card,.step-card,.dashboard-card,.ai-match-card,.opportunity-compare-card,.resource-card,.info-row{background:#fff;border:2px solid #b9c4d8;border-radius:14px;box-shadow:0 2px 0 #d7def5}
+.placement-row{padding:20px}
+.placement-meta{padding-bottom:10px;border-bottom:1px solid #d7def5;font-weight:700;color:#344054}
+.placement-row h2{margin-top:14px}
+.placement-details{padding:12px 0;border-top:1px solid #e4e9f4;border-bottom:1px solid #e4e9f4}
+.placement-actions{margin-top:14px}
+.application-row,.entry-row,.summary-row{padding:18px;margin:14px 0}
+.info-list{border-top:0;display:grid;gap:12px}
+.info-row{padding:16px 18px}
+.season-grid{gap:16px}
+.season-card{padding:20px}
+.season-entry{border-top:1.5px solid #d7def5}
+.step-list,.resource-grid{gap:16px}
+.resource-card{padding:16px}
+.journey-list{display:grid;gap:14px}
+.journey-list>a{background:#fff;border:2px solid #b9c4d8;border-radius:14px;padding:18px;box-shadow:0 2px 0 #d7def5}
+.path-card{border-width:2px;border-color:#9db2e8;box-shadow:0 2px 0 #d7def5}
+.secondary-tools a{border:2px solid #b9c4d8;box-shadow:0 2px 0 #d7def5}
+@media(max-width:760px){
+ .placement-list,.season-grid,.step-list,.resource-grid{gap:18px}
+ .placement-row{padding:18px 16px}
+ .placement-row h2{font-size:20px;line-height:1.25}
+ .placement-meta{gap:8px;font-size:12px}
+ .placement-details{gap:8px 14px}
+ .placement-actions .btn,.placement-actions a.btn{width:100%;min-height:52px}
+ .application-row,.entry-row,.summary-row,.info-row{padding:16px}
+ .season-card,.step-card,.resource-card{padding:18px 16px}
+}
 </style></head>
 <body>
 <header class="site-header"><div class="shell nav"><a href="/" class="brand" data-link><img class="brand-logo" src="/logo.svg" alt="" width="32" height="32"><span>SIWESPath</span></a><nav class="nav-links"><a href="/placements" data-link>Find placements</a><a href="/directory" data-link>Companies</a><a href="/seasons" data-link>When to apply</a><a href="/logbook" data-link>My logbook</a><a href="/applications" data-link>My applications</a></nav><div class="nav-actions"><a id="account-nav" class="btn nav-cta" href="/sign-up" data-link>Create account</a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">☰ Menu</button></div></div></header>
