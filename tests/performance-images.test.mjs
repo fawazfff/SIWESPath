@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('hero and intro images are self-hosted, sized and lazy below the fold', () => {
+test('hero image is self-hosted and sized', () => {
   const h = read('index.html');
   assert.ok(!h.includes('myiuc.com') && !h.includes('claretianuniversity'), 'no hotlinked photos');
   assert.match(h, /<source type="image\/webp" srcset="\/hero\.webp"><img src="\/hero\.png"[^>]*width="1280" height="1080" loading="eager" fetchpriority="high"/);
-  assert.match(h, /<source type="image\/webp" srcset="\/intro\.webp"><img src="\/intro\.png"[^>]*width="1200" height="800" loading="lazy"/);
+  // Intro section removed in homepage simplification (2027-01-01); no intro image on homepage.
+  assert.ok(!h.includes('/intro.webp'), 'intro image removed with intro section');
   assert.match(h, /heroPreload\.href='\/hero\.webp'/);
   for (const f of ['hero.png', 'hero.webp', 'intro.png', 'intro.webp', 'og-image.png'])
     assert.ok(existsSync(new URL('../' + f, import.meta.url)), f + ' exists');

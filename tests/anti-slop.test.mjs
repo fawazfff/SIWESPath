@@ -17,7 +17,8 @@ test('app surfaces have no decorative arrows, eyebrows, seamless or em dashes', 
 test('homepage keeps real numbers and plain headings', () => {
   const h = read('index.html');
   assert.ok(h.includes('52 programmes and 492 companies'));
-  assert.ok(h.includes('From finding a placement to finishing your report'));
+  assert.ok(h.includes('How it works'));
+  assert.ok(h.includes('1. Find where to apply'));
   assert.ok(!h.includes('Find. Apply. Record. Finish.'));
   assert.ok(h.includes('Anti-slop pass'));
 });
