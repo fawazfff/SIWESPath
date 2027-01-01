@@ -81,6 +81,21 @@ This project is a static site served from the repository root, with Vercel handl
 
 The Gemini key must remain server-side. Never place it in browser code or commit it to Git.
 
+## Deadline alerts (Brevo)
+
+`api/alerts.js` sends free deadline alerts through Brevo. A visitor asks on the placements or seasons page, gets a confirmation link by email, and is only added as a Brevo contact after confirming. A daily Vercel Cron (07:00 UTC, 08:00 Lagos) emails subscribers when a tracked programme is 7, 3, 1 or 0 days from its published closing date. Every alert carries an unsubscribe link.
+
+Set these in Vercel Production, then redeploy. Never commit the values:
+
+- `BREVO_API_KEY` (required): Brevo, Settings, SMTP & API, API keys.
+- `BREVO_SENDER_EMAIL` (required): a sender verified in Brevo under Senders & IP.
+- `CRON_SECRET` (required for the daily digest): any long random string. Vercel Cron sends it as a Bearer token.
+- `BREVO_LIST_ID` (optional): numeric id of the Brevo list for subscribers.
+- `BREVO_SENDER_NAME` (optional): defaults to SIWESPath.
+- `ALERTS_SECRET` (optional): signing secret for confirm and unsubscribe links. Falls back to the Brevo key.
+
+Check setup without exposing values: open `https://siwespath.vercel.app/api/alerts?status=1`. Until the required variables are set, the endpoint returns 503, the page says alerts are not switched on yet, and nobody is told they subscribed. Brevo's free plan allows 300 emails a day, so each run sends at most 250 digests.
+
 The public demo is hosted at **https://siwespath.vercel.app/**. Git pushes to `main` trigger Vercel deployments. Check the deployment's commit SHA and READY status before treating a change as live. Netlify configuration files are retained for reference but are not used in production.
 
 ## Google sign-in configuration

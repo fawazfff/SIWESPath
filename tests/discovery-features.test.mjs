@@ -22,7 +22,7 @@ test('seed data is clean: no UK directory row, programmes have employer links', 
   const programmes = JSON.parse(read('data/programmes.json'));
   assert.ok(programmes.length >= 20);
   assert.ok(programmes.every(p => p.apply_url && !p.apply_url.includes('daniel-gua')));
-  assert.equal(programmes.filter(p => p.closing_date).length, 5);
+  assert.equal(programmes.filter(p => p.closing_date).length, 8);
   const seasons = JSON.parse(read('data/seasons.json'));
   assert.equal(seasons.length, 12);
 });
@@ -81,8 +81,8 @@ test('graduate SEO pages and verified dates', () => {
     assert.ok(read('index.html').includes('/guides/' + slug), slug);
   }
   const leads = JSON.parse(read('data/graduate-leads.json'));
-  assert.ok(leads.every(p => p.last_checked === '2026-12-28'));
-  assert.ok(!leads.some(p => p.status === 'open' && p.closing_date && p.closing_date < '2026-12-28'));
+  assert.ok(leads.every(p => p.last_checked === '2027-01-01'));
+  assert.ok(!leads.some(p => p.status === 'open' && p.closing_date && p.closing_date < '2027-01-01'));
 });
 test('audit fixes: countdown calendar days, summary handler, reset cap, llms/sitemap', () => {
   const now = new Date('2026-12-31T09:00:00');

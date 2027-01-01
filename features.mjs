@@ -52,21 +52,77 @@ export function makeFeatures(H) {
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch {}
   }
   const isSaved = id => readSaved().some(x => x.id === id);
+  function alertsSectionHtml() {
+    const cats = [['siwes', 'SIWES'], ['graduate', 'Graduate internships'], ['trainee', 'Graduate trainee'], ['nysc', 'NYSC']];
+    return '<section class="discovery-section" id="deadline-alerts"><h3>Email me before deadlines close</h3>' +
+      '<p class="form-note">Free. We email you when a tracked programme is 7, 3, 1 or 0 days from its published closing date. ' +
+      'First we send a confirmation link, and you are only subscribed after you tap it. Every alert has an unsubscribe link. ' +
+      'Programmes with no published closing date cannot trigger an alert, so still check the employer page.</p>' +
+      '<form id="alerts-form" class="app-form">' +
+      '<label class="app-field"><span>Your email</span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>' +
+      '<div class="chip-row" role="group" aria-label="Alert categories">' +
+      cats.map(([k, label]) => '<label class="btn light chip-btn"><input type="checkbox" name="categories" value="' + k + '" checked> ' + label + '</label>').join('') + '</div>' +
+      '<label class="form-note" style="display:block;margin:10px 0"><input type="checkbox" name="consent" required> Yes, email me SIWESPath deadline alerts. I can unsubscribe from any alert email.</label>' +
+      '<input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
+      '<button class="btn coral" type="submit">Send my confirmation link</button>' +
+      '<div id="alerts-feedback" aria-live="polite"></div></form></section>';
+  }
+  function wireAlerts(root = document) {
+    const form = root.querySelector ? root.querySelector('#alerts-form') : null;
+    if (!form || form.dataset.wired) return;
+    form.dataset.wired = '1';
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const feedback = form.querySelector('#alerts-feedback');
+      const fd = new FormData(form);
+      const email = String(fd.get('email') || '').trim();
+      const categories = fd.getAll('categories').map(String);
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      feedback.innerHTML = msg('Sending your confirmation link...');
+      try {
+        const response = await fetch('/api/alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'subscribe', email, categories, consent: fd.get('consent') === 'on', website: String(fd.get('website') || '') })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 202) {
+          feedback.innerHTML = msg('Check your email and tap the confirmation link. You are not subscribed until you confirm. Check spam too.');
+          form.reset();
+        } else if (response.status === 503) {
+          const mailto = 'mailto:fawazsibrahim@gmail.com?subject=' + encodeURIComponent('SIWESPath deadline alerts') +
+            '&body=' + encodeURIComponent('Please add me to SIWESPath deadline alerts when they switch on.\nEmail: ' + email + '\nCategories: ' + (categories.join(', ') || 'all'));
+          feedback.innerHTML = msg('Deadline alerts are not switched on yet, so you are not subscribed. You can email us instead and we will add you when they start.', true) +
+            '<p><a class="btn light" href="' + esc(mailto) + '">Email us to join the waiting list</a></p>';
+        } else {
+          feedback.innerHTML = msg(data.error || 'That did not go through. Check your email address and try again.', true);
+        }
+      } catch {
+        feedback.innerHTML = msg('That did not go through. Check your internet and try again. You are not subscribed yet.', true);
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
   function savedSectionHtml() {
     const saved = readSaved();
-    if (!saved.length) return '<section class="discovery-section" id="saved-section"><h3>Saved on this device</h3><p class="form-note">Nothing saved yet. Tap Save on any programme and it will stay here on this phone or computer. It does not send a reminder, so check deadlines yourself.</p></section>';
-    return '<section class="discovery-section" id="saved-section"><h3>Saved on this device (' + saved.length + ')</h3><p class="form-note">Saved here only. No reminder is sent, so check deadlines yourself.</p><div class="placement-list">' +
-      saved.map(x => {
-        const url = x.apply_url ? safeUrl(x.apply_url) : '';
-        return '<article class="placement-row"><h3>' + esc(x.label) + '</h3><div class="placement-actions">' +
-          (url ? '<a class="text-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open saved link</a>' : '') +
-          '<button class="btn light" type="button" data-remove-saved="' + esc(x.id) + '">Remove</button></div></article>';
-      }).join('') + '</div></section>';
+    const list = !saved.length
+      ? '<p class="form-note">Nothing saved yet. Tap Save on any programme and it will stay here on this phone or computer.</p>'
+      : '<div class="placement-list">' + saved.map(x => {
+          const url = x.apply_url ? safeUrl(x.apply_url) : '';
+          return '<article class="placement-row"><h3>' + esc(x.label) + '</h3><div class="placement-actions">' +
+            (url ? '<a class="text-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open saved link</a>' : '') +
+            '<button class="btn light" type="button" data-remove-saved="' + esc(x.id) + '">Remove</button></div></article>';
+        }).join('') + '</div>';
+    return '<section class="discovery-section" id="saved-section"><h3>Saved on this device' + (saved.length ? ' (' + saved.length + ')' : '') + '</h3>' +
+      '<p class="form-note">Saved here only. For email reminders, use the deadline alerts form below.</p>' + list + '</section>' + alertsSectionHtml();
   }
   function paintSaved(root = document) {
     const host = root.querySelector ? root.querySelector('#saved-programmes') : null;
     if (!host) return;
     host.innerHTML = savedSectionHtml();
+    wireAlerts(host);
     host.querySelectorAll('[data-remove-saved]').forEach(b => b.onclick = () => {
       writeSaved(readSaved().filter(x => x.id !== b.dataset.removeSaved));
       syncSaveButtons(document);
@@ -708,7 +764,7 @@ export function makeFeatures(H) {
       (type === 'textarea'
         ? '<textarea name="' + name + '" rows="3" ' + (required ? 'required ' : '') + 'placeholder="' + esc(placeholder || '') + '"></textarea>'
         : '<input name="' + name + '" type="' + type + '" ' + (required ? 'required ' : '') + 'placeholder="' + esc(placeholder || '') + '">') + '</label>';
-    render(shell('Mentors', 'Get help from someone who has done SIWES.', 'We are finding past SIWES students to help you: people who got placements, sat the tests and finished their logbooks. There are no mentor profiles on this page yet because nobody has been checked yet, and we will not invent any. No fake profiles. Use a form below and it opens an email to us with your answers filled in. We reply when a suitable mentor is available.',
+    render(shell('Mentors', 'Get help from someone who has done SIWES.', 'We are finding past SIWES students to help you: people who got placements, sat the tests and finished their logbooks. Checked 1 January 2027: we are still recruiting and nobody has been checked yet, so there are no mentor profiles on this page and we will not invent any. No fake profiles. Use a form below and it opens an email to us with your answers filled in. We reply when a suitable mentor is available.',
       '<div class="content-grid">' +
       '<form id="mentor-request-form" class="workbench app-form"><h3>Ask for a mentor</h3>' +
       '<p class="form-note">For students. Tell us what you are stuck on: finding a placement, aptitude tests, interviews or your logbook.</p>' +

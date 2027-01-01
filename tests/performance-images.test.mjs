@@ -38,7 +38,7 @@ test('top guides have short keyword-first titles and a last-checked date', () =>
     const page = read('guides/' + slug + '.html');
     const title = page.match(/<title>(.*?)<\/title>/)[1];
     assert.ok(title.length < 60, slug + ' title ' + title.length);
-    assert.ok(/Last checked (28|30) December 2026/.test(page), slug + ' freshness');
+    assert.ok(/Last checked ((28|30) December 2026|1 January 2027)/.test(page), slug + ' freshness');
   }
 });
 
