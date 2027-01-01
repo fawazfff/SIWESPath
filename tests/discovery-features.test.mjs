@@ -52,19 +52,18 @@ test('graduate expansion: categories present, leads labelled unverified', () => 
   assert.match(f, /Graduate trainee/);
   assert.match(f, /From a job site/);
 });
-test('top nav puts placements, graduate programmes, directory, seasons, test prep first', () => {
+test('top nav is five plain sections, secondary tools in menu and footer', () => {
   const index = read('index.html'); const app = read('app.js');
-  for (const label of ['Placements', 'Graduate programmes', 'Companies', 'When to apply', 'Test prep']) {
+  for (const label of ['Find placements', 'Companies', 'When to apply', 'My logbook', 'My applications']) {
     assert.ok(index.includes('>' + label + '</a>'), label);
-    assert.ok(app.includes("'" + label + "'"), label);
   }
   assert.ok(index.includes('top-quick-links'));
-  assert.ok(index.includes('/placements?cat=graduates'));
+  assert.ok(index.includes('/placements?cat=graduate')); assert.ok(index.includes('Start with one')); assert.ok(index.includes('path-card'));
 });
-test('phone bottom tab bar plus accessible menu sheet; desktop seven sections', () => {
+test('phone bottom tab bar plus grouped menu sheet', () => {
   const index = read('index.html'); const app = read('app.js');
   assert.ok(index.includes('class="bottom-tabbar"'));
-  for (const label of ['Placements', 'Graduate', 'Companies', 'When', 'More']) assert.ok(index.includes('<span>' + label + '</span>'), label);
+  for (const label of ['Home', 'Placements', 'Companies', 'Logbook', 'More']) assert.ok(index.includes('<span>' + label + '</span>'), label);
   assert.ok(index.includes('aria-controls="mobile-nav"'));
   assert.ok(index.includes("e.key==='Escape'"));
   for (const label of ['CV builder', 'Mentors', 'Test prep']) assert.ok(index.includes('>' + label + '</a>'), label);
